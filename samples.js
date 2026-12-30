@@ -29,9 +29,7 @@ const sampleRounds = [
     "primary_http_2": "204",
     "active": "primary",
     "download_route": "primary",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.737"
+    "http": "200"
   },
   {
     "round": "2",
@@ -40,9 +38,7 @@ const sampleRounds = [
     "primary_http_2": "204",
     "active": "primary",
     "download_route": "primary",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.843"
+    "http": "200"
   },
   {
     "round": "3",
@@ -51,9 +47,7 @@ const sampleRounds = [
     "primary_http_2": "0",
     "active": "primary",
     "download_route": "backup",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.723"
+    "http": "200"
   },
   {
     "round": "4",
@@ -62,9 +56,7 @@ const sampleRounds = [
     "primary_http_2": "0",
     "active": "primary",
     "download_route": "backup",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.058"
+    "http": "200"
   },
   {
     "round": "5",
@@ -73,9 +65,7 @@ const sampleRounds = [
     "primary_http_2": "0",
     "active": "backup",
     "download_route": "backup",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.731"
+    "http": "200"
   },
   {
     "round": "6",
@@ -84,9 +74,7 @@ const sampleRounds = [
     "primary_http_2": "0",
     "active": "backup",
     "download_route": "backup",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.331"
+    "http": "200"
   },
   {
     "round": "7",
@@ -95,9 +83,7 @@ const sampleRounds = [
     "primary_http_2": "204",
     "active": "backup",
     "download_route": "backup",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.112"
+    "http": "200"
   },
   {
     "round": "8",
@@ -106,9 +92,7 @@ const sampleRounds = [
     "primary_http_2": "204",
     "active": "backup",
     "download_route": "backup",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.622"
+    "http": "200"
   },
   {
     "round": "9",
@@ -117,9 +101,7 @@ const sampleRounds = [
     "primary_http_2": "204",
     "active": "primary",
     "download_route": "primary",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.892"
+    "http": "200"
   },
   {
     "round": "10",
@@ -128,8 +110,6 @@ const sampleRounds = [
     "primary_http_2": "204",
     "active": "primary",
     "download_route": "primary",
-    "http": "200",
-    "bytes": "500000",
-    "seconds": "1.805"
+    "http": "200"
   }
 ];

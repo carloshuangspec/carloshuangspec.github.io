@@ -4,13 +4,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<meta name="description" content="Carlos 的 AI 产品工程作品集。模拟微信双端推送、连拍选片、原图质量检查和 VPS 故障切换。">
+<meta name="description" content="Carlos 的 AI 产品工程作品集。在浏览器试用 AI 影像工作流、微信推送、选片和故障切换。">
 <title>Carlos · AI 产品工程作品集</title>
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=2">
 <header>
 <div class="row"><strong class="brand">Carlos<i>.</i></strong><span class="role">AI 产品工程 · 实习作品集</span></div>
 <nav aria-label="项目切换">
-<button data-tab="delivery">微信推送</button><button data-tab="burst">连拍选片</button><button data-tab="source">原图检查</button><button data-tab="routes">VPS 演练</button><button data-tab="intro">关于我</button>
+<button data-tab="delivery">微信推送</button><button data-tab="studio">影像工坊</button><button data-tab="burst">连拍选片</button><button data-tab="source">原图检查</button><button data-tab="routes">VPS 演练</button><button data-tab="intro">关于我</button>
 </nav>
 <a href="https://github.com/carloshuangspec" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 </header>
@@ -18,7 +18,7 @@
 <section id="delivery">
 <div class="eyebrow">WeChat Daily &nbsp; / &nbsp; Python + GitHub Actions</div>
 <h1>两次触发，怎么只发一遍？</h1>
-<p class="lede">我做了一个跨时区微信推送工具，每天按上海时间 09:00 计划发送。两个入口可能同时启动，但两个人应该收到同一份内容，各一条。</p>
+<p class="lede">定时任务和外部触发器撞车时，怎样让每位订阅者只收到一条简报？试试下面三种情况。</p>
 <div class="delivery-layout">
 <div class="lab">
 <h2>试一次投递</h2>
@@ -38,26 +38,75 @@
 <article class="weather">
 <div class="landscape" aria-hidden="true"><i class="sun"></i><i class="ridge far"></i><i class="ridge near"></i></div>
 <div class="weather-copy">
-<div class="code">09:00 &nbsp; / &nbsp; UTC+8</div>
+<div class="code">DAILY BRIEF</div>
 <b>早安，今天有风。</b>
 </div>
 <div class="card-body">
 <div class="cities"><div>海岸城　<span>晴</span><b>18°</b></div><div>松林镇　<span>多云</span><b>7°</b></div></div>
-<div class="letter" lang="en">I saved you the quiet part of the morning, just before the city woke up.</div>
-<small>一起计划旅行的第 42 天</small>
+<div class="letter" lang="en">Clear skies ahead. A light breeze will reach the coast by noon.</div>
+<small>今日提示 · 沿海有风</small>
 </div>
 </article>
 <div class="receipts"><span id="aStatus"></span><span id="bStatus"></span></div>
 </div>
 </div>
-<div class="evidence"><strong>257 项测试通过</strong><span>主分支 bd1d2d9 · 断网运行，含 26 项发送资格和双端投递测试</span><a href="https://github.com/carloshuangspec/wechat-ldr-daily-push/blob/bd1d2d96d7cd76f05a4524a8222f21947b227e60/src/daily_claim.py" target="_blank" rel="noopener noreferrer">查看 Git 领取逻辑 ↗</a></div>
+<div class="evidence"><strong>257 项离线测试通过</strong><span>含 26 项发送资格和双端投递测试</span><a href="https://github.com/carloshuangspec/carloshuangspec.github.io/blob/main/site.js" target="_blank" rel="noopener noreferrer">查看模拟代码 ↗</a></div>
 <details><summary>为什么第二端失败后不整批重发？</summary>
-<p>两个入口都尝试创建同一个按上海日期命名的 Git 标签。先创建成功的任务继续，其余任务遇到冲突时还要读回标签，确认当天已有任务。查询超时或结果不符就停止。</p>
+<p>两个入口都尝试创建同一个按业务日期命名的 Git 标签。先创建成功的任务继续，其余任务遇到冲突时还要读回标签，确认当天已有任务。查询超时或结果不符就停止。</p>
 <p>领取成功后，工作流生成一份内容，再依次调用两次微信接口。第一端受理后，重跑整批会增加重复发送的风险。遇到部分失败，保留已知结果交给人复核。接口受理不能证明收件人已阅读，日期标签也不能保证每端一定收到。</p>
 </details>
 </section>
 
-<section id="burst">
+<section id="studio" hidden>
+<div class="eyebrow">ATELIER &nbsp; / &nbsp; GPT → ComfyUI → Muse · 本地模拟</div>
+<h1>换人改稿，镜头怎么接上？</h1>
+<p class="lede">选一张图，调表情，试运镜。把配方交给下一位创作者，他就能从同一帧接着改。</p>
+<div class="studio-grid">
+  <div class="monitor">
+    <div class="screen">
+      <canvas id="portrait" width="624" height="624" role="img" aria-label="虚构飞行员的镜头预览"></canvas>
+      <span id="take"></span>
+      <span id="filmTime"></span>
+    </div>
+    <div class="scrubber">
+      <button id="preview" aria-label="播放预览">▶</button>
+      <input id="playhead" aria-label="视频时间（秒）" type="range" min="0" max="4" value="0" step="0.01">
+      <button id="original" aria-pressed="false">看原图</button>
+    </div>
+  </div>
+  <div class="desk">
+    <div class="spread">
+      <h2>GPT 批量生图</h2>
+      <div class="toggle"><button data-pilot="a">角色 A</button><button data-pilot="b">角色 B</button></div>
+    </div>
+    <div id="looks" aria-label="选取光线方案"></div>
+    <div class="batch-note spread"><small>AI 样片 · 每组 4 张</small><button id="prompts">下载本组提示词 ↓</button></div>
+    <div class="spread"><h2>ComfyUI 调脸</h2><button id="neutral">重置</button></div>
+    <div class="dials">
+      <label>眼睛大小<input type="range" id="eyes" min="-100" max="100" value="0"><output for="eyes"></output></label>
+      <label>下颌宽度<input type="range" id="jaw" min="-100" max="100" value="0"><output for="jaw"></output></label>
+      <label>嘴角弧度<input type="range" id="smile" min="-100" max="100" value="0"><output for="smile"></output></label>
+    </div>
+    <div class="spread"><h2>Muse 运镜预演</h2><small>4 秒 · 无声</small></div>
+    <div class="toggle moves">
+      <button data-move="push">缓推</button><button data-move="pull">拉远</button><button data-move="slide">横移</button>
+    </div>
+    <div class="actions">
+      <button id="loadRecipe">导入配方</button><input type="file" id="recipeFile" accept=".json,application/json" hidden>
+      <button id="saveRecipe">导出配方</button><button class="primary" id="renderClip">导出短片 ↓</button>
+    </div>
+    <p class="note" role="status" id="studioStatus"></p>
+  </div>
+</div>
+<p class="note">样片已预生成。调脸和运镜在浏览器完成，不调用模型服务。配方适用于本演示。</p>
+<details><summary>如何复现一条镜头？</summary>
+<p>切换角色，选一张图，拖动滑杆调整表情，再选择镜头运动。点「导出配方」，在另一台设备打开这个页面并导入 JSON，即可恢复同一组设置。配方只包含版本、角色、光线、三项调脸参数和运镜方式。</p>
+<p>我想验证小团队交接时，接手人能否只凭一份文件还原镜头。可以记录从收到配方到重现首帧的用时，以及还要问几次参数。</p>
+<a href="https://github.com/carloshuangspec/carloshuangspec.github.io#studio" target="_blank" rel="noopener noreferrer">查看配方格式和贡献示例 ↗</a>
+</details>
+</section>
+
+<section id="burst" hidden>
 <div class="eyebrow">CameraRoll-LR &nbsp; / &nbsp; Swift + Python</div>
 <h1>这一组，你会留哪张？</h1>
 <p class="lede">我把相似的照片放到一起，让程序解释推荐理由。点选任意一帧，就能改掉程序的选择。</p>
@@ -74,8 +123,8 @@
 </section>
 <section id="source" hidden>
 <div class="eyebrow">ATELIER &nbsp; / &nbsp; GPT + ComfyUI</div>
-<h1>3,074 张图，真的都要放大吗？</h1>
-<p class="lede">我曾按导出图短边筛出一批待放大的图片。对照原始文件后发现，候选池里有 3,074 张已经是现有源图的原生尺寸。重新导出也找不回更多细节。</p>
+<h1>这张图值得重新导出吗？</h1>
+<p class="lede">先比较源图和导出图的短边，判断重导能否找回细节，减少无效渲染。</p>
 <div class="split">
 <div class="box"><h2>比较三种情况</h2>
 <div class="presets"><button data-size="1086,1086">原生尺寸</button><button data-size="1086,1600">导出时缩小</button><button data-size="900,900">源图太小</button></div>
@@ -89,32 +138,29 @@
 <div class="spread"><span>导出</span><span id="outLabel"></span></div><div class="track"><i id="barOut"></i></div>
 <div class="spread"><span>源图</span><span id="srcLabel"></span></div><div class="track"><i id="barSrc"></i></div>
 </div></div></div>
-<details><summary>为什么用 1,400 和 80 像素？</summary><p>1,400 是这批图的目标短边。导出未达标时，先查找来源。源图短边差值超过 80 像素时才值得复查原文件。如果没有这部分余量，短边低于 1,000 的帧进入重出候选，其余保留。阈值衡量可找回的分辨率，不能判断一张照片好不好看。</p><p>3,074 来自一次工作台历史审计。这里复现其中的决策规则，输入不含任何原始照片。</p></details>
+<details><summary>为什么用 1,400 和 80 像素？</summary><p>1,400 是这批图的目标短边。导出未达标时，先查找来源。源图短边差值超过 80 像素时才值得复查原文件。如果没有这部分余量，短边低于 1,000 的帧进入重出候选，其余保留。阈值衡量可找回的分辨率，不能判断一张照片好不好看。</p><p>这里用示例尺寸复现筛选规则。</p></details>
 </section>
 <section id="routes" hidden>
 <div class="eyebrow">VPS &nbsp; / &nbsp; Fault recovery</div>
 <h1>第 3 轮换路，第 5 轮才改默认值。</h1>
-<p class="lede">我卖 VPS，也做自己的故障演练。第一次所有下载都成功，测试却没过。原本要模拟连接被拒绝，实际遇到的是超时。第二次，我把故障本身也写进了验收条件。</p>
+<p class="lede">主路一超时就切走这次请求。连续三次超时才改默认线路，避免短暂抖动导致频繁切换。</p>
 <p class="note">点任一轮查看记录。每格依次显示轮次、主路探测、实际下载路径。</p>
 <div id="timeline" class="timeline"></div>
 <div class="split"><div class="box" aria-live="polite"><div class="eyebrow" id="round"></div><h2 id="path"></h2><p id="explain"></p><p class="code" id="transfer"></p></div>
-<div class="box"><div class="eyebrow">完整下载</div><div class="big">10 / 10</div><p>主路 4 次，备路 6 次。每轮下载 500,000 字节。<br>连续三轮主路失败才改变默认路径，恢复也需要三轮。</p></div></div>
-<p class="hint note">第二次隔离演练的脱敏记录 · 只覆盖新请求，未测试已建立的连接迁移。</p>
+<div class="box"><div class="eyebrow">完整下载</div><div class="big">10 / 10</div><p>主路 4 次，备路 6 次。<br>主路连续恢复三轮后切回。</p></div></div>
+<p class="hint note">隔离演练回放 · 仅统计新请求。</p>
 </section>
 <section id="intro" class="about" hidden>
 <div class="eyebrow">Carlos &nbsp; / &nbsp; AI Product Engineering</div>
-<h1>我想做 AI 产品工程实习。</h1>
-<p>我用 AI 协作开发了跨时区微信推送系统。两个人在不同的城市，我想让他们每天收到同一份天气和英文短笺。最费心的一步是处理只发出一半的情况。</p>
-<p>做影像工具时，我遇到的是另一种麻烦。一次出几十张图，选中一张之后，怎么找回当时的设置？想再修一次，怎么把上次不满意的地方说清楚？</p>
-<p>我做了 ATELIER。GPT 的批量生图任务通过本地网关排队，ComfyUI 用来调整姿态和人像细节。每张候选图都有自己的卡片，提示词、尺寸、修改意见跟着同一帧走。我也在尝试把 Muse 视频任务的提交和结果取回接到本地。</p>
-<p>在相册里，最清楚的一帧也可能错过最好的表情。我把相似连拍和需要复核的单张分开，让程序标出原因，人做最后的选择。</p>
-<h2>我想和团队验证什么</h2>
-<p>自己愿意天天用，只能证明我自己需要它。我想跟一位创作者走完一批图，找出最耗时间的一步，做一个他能亲自试的版本。下一批图开始时，他会不会再次打开它？</p>
-<p>我可以带电脑现场演示，也愿意试做团队手头的一个问题。</p>
+<h1>我做创作者能自己改的工具。</h1>
+<p>我在找 AI 产品工程实习。我的切入点是短片团队的改稿过程。选片的人知道哪张图合适，做视频的人却要从聊天记录里重新找图、问参数。</p>
+<p>在 <a href="#studio">ATELIER 影像工坊</a>，选中的画面和调整参数可以一起交给下一位创作者。我会先观察接手人能否独立还原镜头，再决定哪些步骤值得自动化。</p>
+<p>我也把<a href="#delivery">定时推送</a>和<a href="#routes">故障切换</a>做成了可以复现的演示。欢迎拿一个具体的失败场景来试。</p>
 <a href="https://github.com/carloshuangspec" target="_blank" rel="noopener noreferrer">github.com/carloshuangspec ↗</a>
 </section>
 </main>
 <footer><span>浏览器内模拟 · 不读取相册，不发送消息</span><a href="https://github.com/carloshuangspec/carloshuangspec.github.io" target="_blank" rel="noopener noreferrer">作品集源码 ↗</a><button id="next"></button></footer>
-<script src="samples.js"></script>
-<script src="site.js"></script>
+<script src="samples.js?v=2"></script>
+<script src="site.js?v=2"></script>
+<script src="studio.js"></script>
 </html>

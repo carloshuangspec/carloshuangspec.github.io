@@ -11,6 +11,7 @@ function display(index) {
   });
   byId('next').textContent = tabs[(index + 1) % tabs.length].textContent + '  →';
   window.scrollTo(0, 0);
+  document.dispatchEvent(new Event('portfoliochange'));
 }
 tabs.forEach((tab, index) => tab.onclick = () => { location.hash = tab.dataset.tab; display(index); });
 byId('next').onclick = () => tabs[(current + 1) % tabs.length].click();
@@ -112,7 +113,7 @@ function inspectRound(index) {
   if (n===7 || n===8) reason = '主路恢复了 ' + (n-6) + ' 轮。继续观察，避免短暂恢复引起反复切换。';
   if (n===9) reason = '主路连续三轮探测成功，重新设为默认路径。';
   byId('explain').textContent = reason;
-  byId('transfer').textContent = 'HTTP ' + r.http + '  ·  ' + Number(r.bytes).toLocaleString('en-US') + ' B  ·  ' + r.seconds + ' s';
+  byId('transfer').textContent = 'HTTP ' + r.http + '  ·  下载完成';
 }
 inspectRound(2);
 
@@ -131,7 +132,7 @@ function renderDelivery(step) {
       : ['只有一个任务拿到资格', '先创建日期标签的任务继续，另一个确认标签已存在后退出。', 'ok'],
     unknown
       ? ['跳过内容生成', '没有确认发送资格，天气和文案接口都不调用。', 'skip']
-      : ['只生成一份内容', '合并两地天气、日期计数和 AI 英文短笺，固定同一份消息。', 'ok'],
+      : ['只生成一份内容', '汇总天气和 AI 简报，两次提交共用同一份内容。', 'ok'],
     unknown
       ? ['本任务未发送', '先确认另一个任务有没有发出消息。', 'skip']
       : partial
