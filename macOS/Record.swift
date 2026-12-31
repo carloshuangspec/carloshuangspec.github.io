@@ -46,6 +46,16 @@ func recordDemo() throws {
     settle()
     precondition(board.catalog.frames.count == 3 && board.catalog.frames.allSatisfy { $0.source != nil })
     print("metrics",board.catalog.frames.map { [$0.stats.detail,$0.stats.mean,$0.stats.clipped,$0.stats.score] })
+    print("suspects",board.catalog.groups.suspects.sorted())
+    if board.catalog.review == .suspects {
+        try snap("review")
+        precondition(board.pinned != nil)
+        try snap("compareBlur")
+        click("compare")
+        click("all")
+        board.catalog.focus = board.catalog.top
+        board.refresh()
+    }
     try snap("imported")
     let series = Array(repeating:board.catalog.frames[2], count:39) + [board.catalog.frames[1]]
     let spaced = (0..<8).map { $0 * (series.count-1) / 7 }
@@ -107,14 +117,17 @@ func recordDemo() throws {
     precondition(board.pinned == anchor && board.catalog.focus != anchor && board.catalog.focus != candidate)
     press(53)
     precondition(!board.zoom && board.pinned == nil)
+    board.catalog.focus = right
+    board.refresh()
     let current = board.catalog.frames[board.catalog.focus].name
     let savedNames = Set(board.catalog.selected.map { board.catalog.frames[$0].name })
     let reversed = board.catalog.frames.compactMap(\.source).reversed()
     click("sample")
     board.load(Array(reversed))
     settle()
-    precondition(board.catalog.frames[board.catalog.focus].name == current)
+    if board.catalog.review == .all { precondition(board.catalog.frames[board.catalog.focus].name == current) }
     precondition(Set(board.catalog.selected.map { board.catalog.frames[$0].name }) == savedNames)
+    click("all")
     let file = PickProgress(board.catalog.frames, directory:board.progressDirectory!)!.file
     let json = try String(contentsOf:file,encoding:.utf8)
     precondition(!json.contains("COAST") && !json.contains(input.path))
@@ -142,6 +155,27 @@ func recordDemo() throws {
     precondition(window.firstResponder === board && board.search.stringValue == "003")
     click("all")
     let original = board.catalog.frames
+    board.catalog.focus = 0
+    board.refresh()
+    press(7,"x")
+    precondition(board.catalog.routes[0] == 0 && board.catalog.rating(0) == 0)
+    press(6,"z")
+    precondition(board.catalog.routes[0] == nil)
+    press(18,"1")
+    press(19,"2")
+    press(20,"3")
+    precondition(board.catalog.routes == [0:1,1:2,2:3])
+    try snap("albums")
+    board.load(Array(reversed))
+    settle()
+    precondition(board.catalog.routes == [0:1,1:2,2:3])
+    board.catalog.rate(0,3)
+    board.catalog.classify(0,as:0)
+    precondition(board.catalog.rating(0) == 0)
+    board.catalog.rate(0,4)
+    precondition(board.catalog.routes[0] == nil && board.catalog.rating(0) == 4)
+    board.catalog.rate(0,0)
+    print("PASS: X / undo, 1-3 routing, auto-advance, resume, rating exclusion")
     board.catalog.selected = []
     board.refresh()
     board.load(Array(reversed))
@@ -154,6 +188,7 @@ func recordDemo() throws {
     board.receive((frames:Array(original.prefix(1)),skipped:0))
     precondition(board.controls["compare"]?.isEnabled == false)
     board.receive((frames:original+Frame.examples(),skipped:0))
+    click("all")
     board.catalog.focus = 1
     board.refresh()
     press(125)
@@ -165,6 +200,9 @@ func recordDemo() throws {
     press(49," ")
     precondition(!board.zoom && board.catalog.selected != initial)
     print("PASS: empty picks, invalid progress, single frame, row navigation and classic keys")
+    if ProcessInfo.processInfo.environment["FP_BENCH"] != nil {
+        try runBatchTests(output:output)
+    }
     print("AppKit offscreen import, inspect, similarity, selection, export, invalid inputs and search passed")
 }
 
@@ -173,4 +211,42 @@ private func clickAndInspect(board:Workspace,click:(String)->Void,snap:(String)t
     precondition(board.zoom)
     try snap("inspect")
     click("zoom")
+}
+
+private func runBatchTests(output:URL) throws {
+    let root = URL(fileURLWithPath:ProcessInfo.processInfo.environment["FP_BENCH"]!,isDirectory:true)
+    let pairs = Frame.read([root.appendingPathComponent("pairs")])
+    print("pairs read",pairs.files,pairs.frames.count,pairs.skipped,pairs.frames.map { ($0.name,$0.partner != nil) })
+    var catalog = Catalog(pairs.frames)
+    let paired = pairs.frames.indices.filter { pairs.frames[$0].partner != nil }
+    precondition(paired.count == 2 && pairs.frames.count + paired.count + pairs.skipped == 7)
+    catalog.selected = []
+    for (j,i) in paired.enumerated() { catalog.rate(i, j+3) }
+    let target = try catalog.export(to:output,originals:true,lightroom:true)
+    let files = try FileManager.default.contentsOfDirectory(atPath:target.path)
+    precondition(files.count == 9)
+    print("handoff",target.lastPathComponent,files.sorted())
+    let begin = Date()
+    let batch = Frame.read([root.appendingPathComponent("batch")])
+    var all = Catalog(batch.frames)
+    let elapsed = Date().timeIntervalSince(begin)
+    let groups = all.groups
+    let expected = Set(batch.frames.indices.filter { $0 % 10 == 2 })
+    print("BATCH photos",batch.frames.count,"skipped",batch.skipped,"groups",groups.batches.count,
+          "unique",Set(groups.batches.flatMap { $0 }).count,"seconds",elapsed)
+    print("blur test positives",groups.suspects.count,"expected",expected.count,"matched",groups.suspects.intersection(expected).count)
+    precondition(batch.frames.count == 3200 && batch.skipped == 0 && groups.batches.count == 320)
+    precondition(groups.batches.allSatisfy { $0.count == 10 } && Set(groups.batches.flatMap{$0}).count == 3200)
+    precondition(groups.suspects == expected)
+    for i in batch.frames.indices {
+        if expected.contains(i) { all.classify(i,as:0) }
+        else { all.classify(i,as:1+i%3); all.rate(i,1+i%5) }
+    }
+    let dir = output.appendingPathComponent("batch-progress")
+    var progress = PickProgress(batch.frames,directory:dir)!
+    try progress.save(all)
+    var copy = Catalog(batch.frames)
+    let reload = PickProgress(copy.frames,directory:dir)!
+    precondition(reload.restore(into:&copy) && copy.selected == all.selected && copy.routes == all.routes && copy.stars == all.stars)
+    print("PASS 3200 restored, selected",copy.selected.count)
 }

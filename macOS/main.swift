@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window = NSWindow(contentRect:frame, styleMask:[.titled,.closable,.miniaturizable,.resizable], backing:.buffered, defer:false)
         window.title = "Framepick"
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width:900,height:610)
+        window.minSize = NSSize(width:1020,height:704)
         window.contentView = board
         window.setFrameAutosaveName("FramepickWorkspace")
         window.center()
@@ -38,7 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         file.addItem(withTitle:tr("Export picks…","导出所选…"),action:#selector(Workspace.save),keyEquivalent:"e").target = board
         file.addItem(withTitle:tr("Show samples","使用样片"),action:#selector(Workspace.samples),keyEquivalent:"0").target = board
         file.addItem(withTitle:tr("Close","关闭"),action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        file.addItem(withTitle:tr("Apple Photos…","照片图库…"),action:#selector(Workspace.choosePhotos),keyEquivalent:"i").target = board
         let edit = menu(tr("Edit","编辑"))
+        edit.addItem(withTitle:tr("Undo classification","撤销分类"),action:#selector(Workspace.undoChange),keyEquivalent:"z").target = board
         for (text,key,selector) in [(tr("Cut","剪切"),"x","cut:"),(tr("Copy","复制"),"c","copy:"),
                                     (tr("Paste","粘贴"),"v","paste:"),(tr("Select All","全选"),"a","selectAll:")] {
             edit.addItem(withTitle:text,action:Selector(selector),keyEquivalent:key)

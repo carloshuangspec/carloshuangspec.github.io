@@ -1,17 +1,16 @@
-**macOS 13+ · Apple Silicon & Intel · English / 简体中文**
+**Framepick 1.3 for Mac · macOS 13+ · Apple Silicon + Intel · MIT**
 
-### What's new in 1.2
+[下载安装与权限指南](https://github.com/carloshuangspec/carloshuangspec.github.io/blob/v1.3.0/macOS/INSTALL.zh-CN.md) · [Apple 官方首次打开说明](https://support.apple.com/zh-cn/102445) · [Source](https://github.com/carloshuangspec/carloshuangspec.github.io/tree/v1.3.0/macOS)
 
-- Press **C** to pin the left frame. Cycle through the right side with the arrow keys. Click either image for synchronized 2× detail.
-- Reimport the same set to restore picks and focus, even in a different order. Only hashed identifiers are saved locally.
-- **P** marks the active frame. The Framepick menu can switch Space to preview. Esc leaves the search field or comparison.
+Download **Framepick-macOS.dmg**, drag the app into Applications and open it there. The ZIP contains the same app. This build is ad hoc signed and has no Apple Developer ID or notarization. macOS can block the first launch. [Apple's explanation](https://support.apple.com/en-us/102445).
 
-按 C 固定左图，方向键切换右图，点击照片同步放大。重新导入相同一组文件可恢复进度。可在 Framepick 菜单启用空格预览、P 选片。
+**Public beta** · Album writes and Lightroom Classic plug-in integration are experimental.
 
-Download **Framepick-macOS.dmg**, open it and drag Framepick into Applications. The ZIP contains the same app. Builds use an ad hoc signature. They are not Apple Developer ID signed or notarized, so macOS may block first launch. You can also [try the web edition](https://carloshuangspec.github.io/#burst).
+### First pass after a shoot
 
-Drop a burst or folder into the native Mac app. Export five-star XMP sidecars, a JSON list and optional copies to a new folder. The Mac app works offline from first launch, with no account, API key or model download.
+- Start with the focus review queue. When a comparison is available, look at the suspect on the right and a reference on the left. **X** marks a reject, **U** clears the flag, **Z** undoes a decision. Nothing is deleted.
+- Sort keepers with **1 / 2 / 3**. Name the buckets and confirm additions to Apple Photos. Folder imports can copy originals into Photos, including metadata. If iCloud Photos is on, Apple may sync them. Review the count before confirming.
+- Import nested folders, group bursts by time and pair matching RAW/JPEG files. Set ratings with **Option + 1–5**, export with **⌘E**. Lightroom Classic mode includes copies, merged XMP sidecars, a local ratings manifest and a Lua plug-in.
+- Internal QA used synthetic fixtures. Live Photos permissions, album updates and Lightroom catalog writes require a user-approved run on your Mac.
 
-Mac 版首次启动即可离线使用。拖入一组照片，在本机比较细节和曝光，用方向键切换、空格选片，导出五星 XMP 和清单。选填的原图副本会保留元数据。安装包未经 Apple 公证，系统可能拦截首次启动。
-
-[Source, limitations and verification](https://github.com/carloshuangspec/carloshuangspec.github.io/tree/main/macOS)
+公测版。相簿写入与 Lightroom 插件为实验功能。先用 X / U 复核疑似糊片，再用 1 / 2 / 3 分入自定义类别，确认后向苹果照片相簿追加。按 ⌥ + 1–5 设星，⌘E 交给 Lightroom Classic。独立下载，无需注册或 API Key。

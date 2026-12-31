@@ -1,4 +1,5 @@
 import AppKit
+import Photos
 import CryptoKit
 import ImageIO
 import UniformTypeIdentifiers
@@ -11,6 +12,7 @@ struct Metrics {
     let mean: Int
     let clipped: Int
     let score: Int
+    let soft: Bool
     let signature: [Double]
 
     init(_ photo: CGImage) {
@@ -22,16 +24,19 @@ struct Metrics {
             ctx.interpolationQuality = .high
             ctx.draw(photo, in: CGRect(x: 0, y: 0, width: n, height: n))
         }
-        var edges = 0, total = 0, outside = 0
+        var edges = 0, total = 0, outside = 0, squares = 0
+        var gradients = 0
         var cells = [Double](repeating: 0, count: 144)
         for y in 0..<n {
             for x in 0..<n {
                 let i = y * n + x
                 let pixel = Int(bytes[i])
                 total += pixel
+                squares += pixel * pixel
                 if pixel < 6 || pixel > 249 { outside += 1 }
                 cells[(y / 16) * 12 + x / 16] += Double(pixel) / 256
                 if x > 0 && x < n-1 && y > 0 && y < n-1 {
+                    gradients += abs(Int(bytes[i+1]) - Int(bytes[i-1])) + abs(Int(bytes[i+n]) - Int(bytes[i-n]))
                     let horizontal = Int(bytes[i-1]) + Int(bytes[i+1])
                     let vertical = Int(bytes[i-n]) + Int(bytes[i+n])
                     edges += min(100, abs(4 * pixel - horizontal - vertical))
@@ -43,6 +48,9 @@ struct Metrics {
         clipped = Int((Double(outside) * 100 / Double(n*n)).rounded())
         let strength = Double(edges) / Double((n-2)*(n-2))
         detail = Int((100 * (1 - exp(-strength / 12))).rounded())
+        let contrast = sqrt(max(0,Double(squares)/Double(n*n) - pow(Double(total)/Double(n*n),2)))
+        let ratio = Double(edges) / Double(max(1, gradients))
+        soft = contrast > 11 && clipped < 40 && strength < 5.0 && ratio < 0.38
         let exposure = max(0, 100 - Double(abs(mean - 128)) * 0.65 - Double(clipped) * 1.4)
         score = Int((0.7 * Double(detail) + 0.3 * exposure).rounded())
     }
@@ -55,23 +63,53 @@ struct Metrics {
 struct Frame {
     let source: URL?
     let progressID: String?
+    let noPreview: Bool
+    let asset: PHAsset?
+    let partner: URL?
+    let taken: Date?
+    let cameraKey: String
     let name: String
     let thumb: CGImage
     let stats: Metrics
 
-    init(_ image: CGImage, name: String, source: URL? = nil) {
+    init(_ image: CGImage, name: String, source: URL? = nil, partner: URL? = nil, capture: Capture? = nil, asset: PHAsset? = nil, noPreview:Bool = false) {
+        self.noPreview = noPreview
+        self.asset = asset
+        self.partner = partner
+        taken = capture?.time ?? asset?.creationDate
+        cameraKey = asset != nil ? "Photos" : [source?.deletingLastPathComponent().path ?? "", capture?.camera ?? "", capture?.serial ?? ""].joined(separator:"\0")
         self.source = source
-        if let url = source,
-           let attributes = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
-           let bytes = attributes.fileSize, let modified = attributes.contentModificationDate {
-            let key = "\(url.standardizedFileURL.path)\0\(bytes)\0\(modified.timeIntervalSince1970.bitPattern)"
-            progressID = fingerprint(key)
-        } else {
-            progressID = nil
-        }
+        if let asset {
+            progressID = fingerprint("photos:" + asset.localIdentifier)
+        } else { progressID = Self.fileID(source,partner:partner) }
         self.name = name
-        self.thumb = image
+        if source != nil || asset != nil, let context = CGContext(data:nil,width:48,height:48,bitsPerComponent:8,
+               bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) {
+            let scale = 48.0 / Double(max(image.width,image.height))
+            let size = CGSize(width:max(1,Double(image.width)*scale), height:max(1,Double(image.height)*scale))
+            let bounds = CGRect(origin:.zero,size:size).integral
+            context.draw(image,in:bounds)
+            self.thumb = context.makeImage()?.cropping(to:CGRect(x:0,y:48-bounds.height,width:bounds.width,height:bounds.height)) ?? image
+        } else { self.thumb = image }
         self.stats = Metrics(image)
+    }
+
+    private static func fileID(_ source:URL?, partner:URL?) -> String? {
+        guard let source else { return nil }
+        var parts = [String]()
+        for url in [source,partner].compactMap({$0}) {
+            guard let meta = try? url.resourceValues(forKeys:[.fileSizeKey,.contentModificationDateKey]),
+                  let size = meta.fileSize, let time = meta.contentModificationDate else { return nil }
+            parts.append("\(url.standardizedFileURL.path)\0\(size)\0\(time.timeIntervalSince1970.bitPattern)")
+        }
+        return fingerprint(parts.joined(separator:"\0"))
+    }
+
+    func matchesOriginals() -> Bool {
+        guard let url = source else { return true }
+        guard let progressID else { return false }
+        // Recheck fresh URL instances so a replaced source can't inherit a previous rating.
+        return Self.fileID(URL(fileURLWithPath:url.path),partner:partner.map { URL(fileURLWithPath:$0.path) }) == progressID
     }
 
     static func decode(_ url: URL, edge: Int) -> CGImage? {
@@ -93,31 +131,6 @@ struct Frame {
         }
     }
 
-    static func read(_ urls: [URL]) -> (frames: [Frame], skipped: Int) {
-        let manager = FileManager.default
-        var files = [URL]()
-        for url in urls {
-            if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
-                let entries = (try? manager.contentsOfDirectory(at: url, includingPropertiesForKeys: nil,
-                                                                options: .skipsHiddenFiles)) ?? []
-                files += entries.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-            } else { files.append(url) }
-        }
-        var seen = Set<URL>()
-        let supported = files.filter { url in
-            guard let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .image) else { return false }
-            return seen.insert(url.standardizedFileURL).inserted
-        }
-        var frames = [Frame]()
-        for url in supported.prefix(100) {
-            autoreleasepool {
-                if let image = decode(url, edge: 896) {
-                    frames.append(Frame(image, name: url.lastPathComponent, source: url))
-                }
-            }
-        }
-        return (frames, supported.count - frames.count)
-    }
 }
 
 private func fingerprint(_ value: String) -> String {
@@ -129,6 +142,8 @@ struct PickProgress {
     struct State: Codable, Equatable {
         let focus: String
         let picks: Set<String>
+        var stars: [String:Int]?
+        var routes: [String:Int]?
     }
     let file: URL
     private let ids: [String]
@@ -139,7 +154,7 @@ struct PickProgress {
         guard !keys.isEmpty, keys.count == frames.count, Set(keys).count == keys.count else { return nil }
         ids = keys
         file = directory.appendingPathComponent(fingerprint(keys.sorted().joined()) + ".json")
-        if let data = try? Data(contentsOf: file), data.count < 16384,
+        if let data = try? Data(contentsOf: file), data.count < 16_777_216,
            let state = try? JSONDecoder().decode(State.self, from: data),
            keys.contains(state.focus), state.picks.isSubset(of: Set(keys)) {
             saved = state
@@ -150,11 +165,24 @@ struct PickProgress {
         guard let saved, let index = ids.firstIndex(of: saved.focus) else { return false }
         catalog.focus = index
         catalog.selected = Set(ids.indices.filter { saved.picks.contains(ids[$0]) })
+        for index in ids.indices {
+            if let route = saved.routes?[ids[index]], (-1...3).contains(route) {
+                catalog.routes[index] = route
+                if route == 0 { catalog.selected.remove(index) }
+            }
+        }
+        for index in catalog.selected {
+            if let star = saved.stars?[ids[index]], (1...5).contains(star) {
+                catalog.stars[index] = star
+            }
+        }
         return true
     }
 
     mutating func save(_ catalog: Catalog) throws {
-        let state = State(focus: ids[catalog.focus], picks: Set(catalog.selected.map { ids[$0] }))
+        let stars = Dictionary(uniqueKeysWithValues:catalog.stars.map { (ids[$0.key],$0.value) })
+        let routes = Dictionary(uniqueKeysWithValues:catalog.routes.map { (ids[$0.key],$0.value) })
+        let state = State(focus: ids[catalog.focus], picks: Set(catalog.selected.map { ids[$0] }), stars:stars,routes:routes)
         guard state != saved else { return }
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
@@ -164,21 +192,32 @@ struct PickProgress {
 }
 
 struct Catalog {
-    var frames: [Frame]
+    let frames: [Frame]
+    let groups: ShootGroups
+    var group: Int?
+    var stars = [Int:Int]()
+    enum Review: Equatable { case all, suspects, good, album(Int) }
+    var review = Review.all
+    var routes = [Int:Int]()
     var selected = Set<Int>()
     var focus = 0
     var query = ""
     var reference: Int?
     var pickedOnly = false
-    var top: Int {
-        frames.indices.max {
-            let a = frames[$0].stats, b = frames[$1].stats
-            return (a.score, a.detail, -$0) < (b.score, b.detail, -$1)
-        } ?? 0
-    }
+    let overallTop: Int
+    var top: Int { group.map { groups.best[$0] } ?? overallTop }
     var order: [Int] {
-        let matches = frames.indices.filter { i in
-            (!pickedOnly || selected.contains(i)) && (query.isEmpty || frames[i].name.localizedCaseInsensitiveContains(query))
+        var matches = group.map { groups.batches[$0] } ?? Array(frames.indices)
+        switch review {
+        case .all: break
+        case .suspects: matches = matches.filter { groups.suspects.contains($0) && routes[$0] == nil && !selected.contains($0) }
+        case .good: matches = matches.filter { routes[$0] != 0 && (!groups.suspects.contains($0) || routes[$0] != nil || selected.contains($0)) }
+        case .album(let id): matches = matches.filter { routes[$0] == id }
+        }
+        if pickedOnly { matches = matches.filter(selected.contains) }
+        if !query.isEmpty {
+            matches = matches.filter { frames[$0].name.localizedCaseInsensitiveContains(query) ||
+                frames[$0].partner?.lastPathComponent.localizedCaseInsensitiveContains(query) == true }
         }
         guard let ref = reference else { return matches }
         let base = frames[ref].stats
@@ -187,67 +226,41 @@ struct Catalog {
     }
     init(_ frames: [Frame]) {
         self.frames = frames
-        if !frames.isEmpty { focus = top; selected = [focus] }
+        groups = ShootGroups(frames)
+        overallTop = frames.indices.max { a,b in
+            let x = frames[a].stats, y = frames[b].stats
+            return (x.score,x.detail,-a) < (y.score,y.detail,-b)
+        } ?? 0
+        if !frames.isEmpty {
+            focus = overallTop
+            if frames.count <= 100 { if !groups.suspects.contains(focus) && frames[focus].asset == nil { selected = [focus] } }
+            else { group = 0; focus = groups.best[0] }
+        }
+    }
+    func rating(_ index:Int) -> Int {
+        selected.contains(index) ? stars[index] ?? 5 : 0
+    }
+    mutating func rate(_ index:Int, _ value:Int) {
+        guard frames.indices.contains(index), (0...5).contains(value) else { return }
+        if value == 0 { selected.remove(index) } else { selected.insert(index) }
+        if value > 0 && routes[index] == 0 { routes[index] = nil }
+        stars[index] = (1...4).contains(value) ? value : nil
+        if pickedOnly && !selected.contains(focus) { focus = order.first ?? focus }
+    }
+    mutating func classify(_ index:Int, as route:Int?) {
+        guard frames.indices.contains(index) else { return }
+        routes[index] = route
+        if route == 0 { rate(index,0) }
     }
     mutating func toggle() {
         guard frames.indices.contains(focus) else { return }
-        if !selected.insert(focus).inserted { selected.remove(focus) }
-        if pickedOnly && !selected.contains(focus) { focus = order.first ?? focus }
+        rate(focus,selected.contains(focus) ? 0 : 5)
     }
     mutating func move(_ step: Int) {
         let items = order
         if let i = items.firstIndex(of: focus) {
-            focus = items[(i + step + items.count) % items.count]
+            focus = items[(i + step % items.count + items.count) % items.count]
         }
     }
 
-    func export(to folder: URL, originals: Bool) throws -> URL {
-        guard !selected.isEmpty else { throw CocoaError(.fileWriteUnknown) }
-        let fm = FileManager.default
-        let suffix = UUID().uuidString.prefix(8)
-        let stage = folder.appendingPathComponent(".framepick-\(suffix)")
-        let target = folder.appendingPathComponent("Framepick-\(suffix)")
-        try fm.createDirectory(at: stage, withIntermediateDirectories: false)
-        do {
-            var used = Set<String>()
-            var report = [[String:Any]]()
-            for index in selected.sorted() {
-                let frame = frames[index]
-                let path = frame.name as NSString
-                var base = path.deletingPathExtension
-                var number = 1
-                while !used.insert(base.precomposedStringWithCanonicalMapping.lowercased()).inserted {
-                    number += 1
-                    base = "\(path.deletingPathExtension)-\(number)"
-                }
-                let xml = """
-                <x:xmpmeta xmlns:x="adobe:ns:meta/">
-                 <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-                  <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="5"/>
-                 </rdf:RDF>
-                </x:xmpmeta>
-                """
-                try xml.write(to: stage.appendingPathComponent(base + ".xmp"), atomically: true, encoding: .utf8)
-                let output = base + "." + path.pathExtension
-                if originals {
-                    let dest = stage.appendingPathComponent(output)
-                    if let url = frame.source {
-                        try fm.copyItem(at: url.resolvingSymlinksInPath(), to: dest)
-                    } else {
-                        guard let data = NSBitmapImageRep(cgImage: frame.thumb).representation(using: .png, properties: [:])
-                        else { throw CocoaError(.fileWriteUnknown) }
-                        try data.write(to: dest)
-                    }
-                }
-                report.append(["source":frame.name, "sidecar":base + ".xmp", "rating":5, "score":frame.stats.score])
-            }
-            let json = try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
-            try json.write(to: stage.appendingPathComponent("picks.json"))
-            try fm.moveItem(at: stage, to: target)
-            return target
-        } catch {
-            try? fm.removeItem(at: stage)
-            throw error
-        }
-    }
 }
