@@ -6,7 +6,7 @@
 
 ## Mac 原生版
 
-macOS 13+，同时支持 Apple Silicon 与 Intel。打开 DMG 后将 Framepick 拖入「应用程序」。初次启动即可离线选片。按 C 固定左图，方向键切换右图，点击照片同步放大，按 P 选片，⌘E 导出。重新导入相同一组文件可续选。当前使用临时签名，未经 Apple 公证，系统可能拦截首次启动。[Swift 源码、打包与验证](macOS/)
+macOS 13+，支持 Apple Silicon 和 Intel。先复核疑似糊片，用 X / U 判断，按 1 / 2 / 3 分类到自定义相簿。支持 Apple 照片、RAW + JPEG 配对、按拍摄时间自动分组和 Lightroom Classic 交接。已使用临时签名，未经 Apple 公证。[安装教程](macOS/INSTALL.zh-CN.md) · [Swift 源码与构建](macOS/)
 
 ## 网页版安装和离线运行
 

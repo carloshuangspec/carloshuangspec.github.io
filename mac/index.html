@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#141517">
 <title>Framepick for Mac · Offline photo culling</title>
-<meta name="description" content="Pick your favorite frames from a burst. Compare detail and exposure locally on your Mac and export 5-star XMP sidecars. Free and open source.">
-<meta property="og:image" content="https://carloshuangspec.github.io/mac/preview.jpg">
+<meta name="description" content="Review possible misses side by side, then use three keys to sort keepers into Apple Photos albums. Open source for Mac.">
+<meta property="og:image" content="https://carloshuangspec.github.io/mac/review.jpg">
 <meta property="og:title" content="Framepick for Mac · Offline photo culling">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../icon-192.png">
@@ -24,40 +24,47 @@
 </header>
 <main>
 <section>
-<div class="overline">FRAMEPICK &nbsp; / &nbsp; MACOS</div>
-<h1 data-zh="一组连拍，">One burst.</h1>
-<p class="line" data-zh="你留哪张？">Which shot stays?</p>
-<p class="lead" data-zh="拖入照片，在 Mac 上对比细节与曝光。找出相似画面，留下喜欢的几张，导出五星 XMP。全程离线，无需账号。">Compare detail and exposure, find similar frames and export your picks as five-star XMP sidecars. All on your Mac, even offline.</p>
+<div class="overline">FRAMEPICK &nbsp; / &nbsp; MAC &nbsp; 1.3 BETA</div>
+<h1 data-zh="拍完一整卡，">Back from a shoot?</h1>
+<p class="line" data-zh="先挑糊片。">Check the blur first.</p>
+<p class="lead" data-zh="先把疑似糊片和同组参考照放在一起。你决定哪张留下，再按 1、2、3 给好片分类，确认后加入苹果照片相簿。">Review likely misses beside a sharper frame. Then use 1, 2 and 3 to sort keepers into your own Apple Photos albums.</p>
 <div class="buttons">
 <a class="download" href="https://github.com/carloshuangspec/carloshuangspec.github.io/releases/latest/download/Framepick-macOS.dmg" data-zh="下载 Mac 版 ↓">Download for Mac ↓</a>
 <a class="other" href="https://github.com/carloshuangspec/carloshuangspec.github.io/releases/latest" data-zh="ZIP 与校验值 ↗">ZIP &amp; checksums ↗</a>
 </div>
 <p class="spec" data-zh="免费开源 · macOS 13+ · Apple Silicon 与 Intel">Free &amp; open source · macOS 13+ · Apple Silicon &amp; Intel</p>
 <p class="small" data-zh="打开 DMG，将 Framepick 拖入「应用程序」。当前版本未经 Apple 公证，首次启动可能被系统拦截。">Open the DMG and drag Framepick into Applications. This build isn’t notarized by Apple. macOS may block it on first launch.</p>
+<p class="small" data-zh="公测功能：苹果相簿写入、Lightroom Classic 评级插件。">In beta: Apple Photos album writes and the Lightroom Classic plug-in.</p>
+<p class="guides"><a href="https://github.com/carloshuangspec/carloshuangspec.github.io/blob/main/macOS/INSTALL.zh-CN.md" data-zh="安装与照片授权教程 ↗">Installation guide (中文) ↗</a> <a href="https://support.apple.com/en-us/102445" data-zh="Apple 首次打开说明 ↗">Apple first-launch help ↗</a></p>
 </section>
 <figure>
-<video width="1280" height="960" muted playsinline controls loop preload="metadata" poster="preview.jpg" src="../Framepick-demo.mp4" aria-label="Framepick for Mac demo"></video>
-<figcaption><span data-zh="实际界面 · AI 合成样片">App walkthrough · AI-generated photos</span><a href="../Framepick-demo.mp4" download data-zh="保存视频 ↓">Save video ↓</a></figcaption>
+<a href="review.jpg"><img src="review.jpg" width="1120" height="721" alt="Framepick showing a sharp reference at left and a soft candidate at right"></a>
+<figcaption><span data-zh="真实应用界面 · AI 合成样片">App screenshot · AI-generated photos</span><a href="../Framepick-demo.mp4" data-zh="看基础选片视频 ↗">Watch the original demo ↗</a></figcaption>
 </figure>
 </main>
 <footer>
-<div><strong data-zh="重新拖入，接着选">Pick up where you left off</strong><p data-zh="一次最多 100 张。重新导入相同一组照片，自动恢复选片进度。">Drop up to 100 photos. Import the same set again to resume your picks.</p></div>
-<div><strong data-zh="并排对比细节">Compare side by side</strong><p data-zh="按 C 固定左图，方向键切换右图。点击照片同步放大，按 P 选中右图。">Press C to pin the left shot. Cycle the right with the arrow keys, click for 2× detail and press P to pick.</p></div>
-<div><strong data-zh="另存选片结果">Export to a new folder</strong><p data-zh="按 ⌘E 导出 XMP 与清单。按需复制原图，副本会保留元数据。">Press ⌘E for XMP files and a JSON list. Optional copies retain original metadata.</p></div>
+<div><strong data-zh="X 标糊片，U 留下">X for blur. U to keep.</strong><p data-zh="拖入文件夹或选择「照片图库」。先核对疑似失焦的画面，按键后自动切下一张。按 Z 撤销，原图不会被删除。">Drop a folder or choose Photos. Check the right frame and decide. Each key moves to the next shot. Z undoes. Originals stay intact.</p></div>
+<div><strong data-zh="三个按键，三个相簿">Three keys, three albums</strong><p data-zh="给 1、2、3 命名，按键分类。点「加入相簿…」核对新增数量。磁盘文件确认后会复制进图库，可能随 iCloud 同步。">Name your buckets, sort and confirm additions. Adding camera files copies them into Photos. Apple may sync them to iCloud.</p></div>
+<div><strong data-zh="交给 Lightroom Classic">Send picks to Lightroom Classic</strong><p data-zh="同拍 RAW 和 JPEG 配对。按 ⌥1–5 设星，⌘E 导出副本和 XMP。附目录评级插件。">Pair RAW and JPEG shots. Set stars with Option + 1–5. Export copies and XMP with ⌘E. A Classic plug-in handles catalog ratings.</p></div>
 </footer>
+<p class="feedback"><a id="feedback" href="https://github.com/carloshuangspec/carloshuangspec.github.io/issues/new?title=Framepick%20feedback" data-zh="这批挑得怎么样？在 GitHub 公开反馈，只写文字 ↗">How did the first pass go? Share feedback on GitHub · text only ↗</a></p>
 <script>
 const language = document.getElementById('language');
 const copy = [...document.querySelectorAll('[data-zh]')];
 const english = copy.map(el => el.textContent);
 function translate(zh) {
   document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  const feedback = document.getElementById('feedback');
+  const url = new URL(feedback.href);
+  url.searchParams.set('body', zh
+    ? '公开反馈，请勿上传照片、路径、文件名或个人信息。\n\n大概拍了多少张，平时怎么挑？\n\n有没有误判或漏掉的糊片？什么场景？\n\n哪一步最费时间？\n\n下一批还会用吗？为什么？'
+    : 'Public feedback. Please omit photos, paths, filenames and personal details.\n\nRoughly how many shots, and how do you usually cull?\n\nAny sharp shots flagged or blurry shots missed? What kind of scene?\n\nWhat took the longest?\n\nWould you use it for the next shoot? Why?');
+  feedback.href = url.href;
   copy.forEach((el,i) => el.textContent = zh ? el.dataset.zh : english[i]);
 }
 translate(navigator.language.startsWith('zh'));
 language.onclick = () => translate(document.documentElement.lang === 'en');
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  document.querySelector('video').play().catch(() => {});
-}
+
 </script>
 </body>
 </html>
