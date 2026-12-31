@@ -1,10 +1,10 @@
-const frames = sampleFrames;
 const rounds = sampleRounds;
 const byId = id => document.getElementById(id);
 const tabs = Array.from(document.querySelectorAll('[data-tab]'));
 let current = 0;
 function display(index) {
   current = index;
+  document.title = tabs[index].textContent + " · Framepick";
   tabs.forEach((tab, i) => {
     tab.setAttribute('aria-pressed', String(i === index));
     byId(tab.dataset.tab).hidden = i !== index;
@@ -16,32 +16,6 @@ function display(index) {
 tabs.forEach((tab, index) => tab.onclick = () => { location.hash = tab.dataset.tab; display(index); });
 byId('next').onclick = () => tabs[(current + 1) % tabs.length].click();
 
-const best = frames.findIndex(frame => frame.rating >= 4);
-let selected = best;
-const frameButtons = frames.map((frame, index) => {
-  const button = document.createElement('button');
-  const label = ['备选','推荐','待复核'][index];
-  const description = ['侧身望向海面','转身微笑','转身时被发丝遮挡'][index];
-  button.className = 'frame';
-  button.style.setProperty('--pos', index * 50 + '%');
-  button.innerHTML = '<span class="shot" role="img" aria-label="' + description + '"><span class="stamp">' +
-    frame.time + '</span><span class="picked">✓ 已选</span></span>' +
-    '<span class="cap"><b>0' + (index + 1) + ' · ' + label + '</b><span>建议 ' + frame.rating + ' 星</span></span>' +
-    '<span class="caption">' + frame.reason + '</span>';
-  button.onclick = () => pick(index);
-  byId('frames').append(button);
-  return button;
-});
-function pick(index) {
-  selected = index;
-  frameButtons.forEach((button,i) => button.setAttribute('aria-pressed', String(i === index)));
-  byId('choice').textContent = (selected === best ? '推荐保留' : '手动保留') + ' 0' + (index+1) + '　·　' + frames[index].style;
-  byId('why').textContent = ['保留侧脸的瞬间。按你的选择写入 5 星与调色参数。',
-    '这帧在合格候选中综合得分最高，写入 5 星与调色参数。',
-    '已覆盖人脸质量提示。按你的选择写入 5 星与调色参数。'][index];
-  byId('reset').disabled = selected === best;
-}
-byId('reset').onclick = () => pick(best);
 function saveFile(filename, data, type) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const link = document.createElement('a');
@@ -52,9 +26,6 @@ function saveFile(filename, data, type) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-byId('xmp').onclick = () => saveFile('frame-00' + (selected+1) + '.xmp', frames[selected].xml, 'application/rdf+xml');
-pick(best);
-
 const output = byId('exportSize');
 const source = byId('srcSize');
 const missing = byId('missing');

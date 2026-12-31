@@ -1,0 +1,34 @@
+{
+  "name": "Framepick 连拍选片",
+  "short_name": "Framepick",
+  "description": "在本机筛选、搜索和导出照片。",
+  "lang": "zh-CN",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./#burst",
+  "display": "standalone",
+  "background_color": "#141517",
+  "theme_color": "#141517",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "影像工坊",
+      "url": "./#studio"
+    },
+    {
+      "name": "微信简报",
+      "url": "./#delivery"
+    }
+  ]
+}
