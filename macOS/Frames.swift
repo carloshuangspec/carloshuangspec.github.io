@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -53,12 +54,21 @@ struct Metrics {
 
 struct Frame {
     let source: URL?
+    let progressID: String?
     let name: String
     let thumb: CGImage
     let stats: Metrics
 
     init(_ image: CGImage, name: String, source: URL? = nil) {
         self.source = source
+        if let url = source,
+           let attributes = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+           let bytes = attributes.fileSize, let modified = attributes.contentModificationDate {
+            let key = "\(url.standardizedFileURL.path)\0\(bytes)\0\(modified.timeIntervalSince1970.bitPattern)"
+            progressID = fingerprint(key)
+        } else {
+            progressID = nil
+        }
         self.name = name
         self.thumb = image
         self.stats = Metrics(image)
@@ -107,6 +117,49 @@ struct Frame {
             }
         }
         return (frames, supported.count - frames.count)
+    }
+}
+
+private func fingerprint(_ value: String) -> String {
+    SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+}
+
+// A session is keyed by the unordered set. Never persist paths or thumbnails.
+struct PickProgress {
+    struct State: Codable, Equatable {
+        let focus: String
+        let picks: Set<String>
+    }
+    let file: URL
+    private let ids: [String]
+    private var saved: State?
+
+    init?(_ frames: [Frame], directory: URL) {
+        let keys = frames.compactMap(\.progressID)
+        guard !keys.isEmpty, keys.count == frames.count, Set(keys).count == keys.count else { return nil }
+        ids = keys
+        file = directory.appendingPathComponent(fingerprint(keys.sorted().joined()) + ".json")
+        if let data = try? Data(contentsOf: file), data.count < 16384,
+           let state = try? JSONDecoder().decode(State.self, from: data),
+           keys.contains(state.focus), state.picks.isSubset(of: Set(keys)) {
+            saved = state
+        }
+    }
+
+    func restore(into catalog: inout Catalog) -> Bool {
+        guard let saved, let index = ids.firstIndex(of: saved.focus) else { return false }
+        catalog.focus = index
+        catalog.selected = Set(ids.indices.filter { saved.picks.contains(ids[$0]) })
+        return true
+    }
+
+    mutating func save(_ catalog: Catalog) throws {
+        let state = State(focus: ids[catalog.focus], picks: Set(catalog.selected.map { ids[$0] }))
+        guard state != saved else { return }
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        try JSONEncoder().encode(state).write(to: file, options: .atomic)
+        saved = state
     }
 }
 

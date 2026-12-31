@@ -2,17 +2,22 @@
 
 [Download](https://github.com/carloshuangspec/carloshuangspec.github.io/releases/latest) · [Watch the demo](https://carloshuangspec.github.io/Framepick-demo.mp4) · [Web edition](https://carloshuangspec.github.io/#burst)
 
-A native Swift and AppKit photo picker for macOS 13 and newer. Drop up to 100 photos or one folder. Folder import reads the top level in filename order. ImageIO support depends on macOS. One set at a time, with one suggested pick. Export before replacing the set or closing the app.
+A native Swift and AppKit photo picker for macOS 13 and newer. Drop up to 100 photos or one folder. Folder import reads the top level in filename order. ImageIO support depends on macOS. Fresh sets start with one suggested pick. Reimport the same set to resume your selection.
 
 | Control | Action |
 | --- | --- |
 | ⌘O / ⌘0 | Import files or a folder / load the AI-generated samples |
-| ← → / Return | Switch frame / inspect a larger preview (up to 3000 px) |
-| Space / Picks | Toggle a pick / filter to picks |
+| ← → / ↑ ↓ | Switch frames / move between rows |
+| C | Lock the current photo on the left. Compare candidates on the right. Click an image to enlarge the same region in both. |
+| Return / Esc | Inspect (up to 3000 px) or toggle 2× in compare / return to grid or leave search |
+| P / Picks | Toggle the active photo (right side in compare) / filter to picks |
+| Space | Mark a pick by default. Choose **Framepick → Use Space to preview, P to pick** for Finder-style shortcuts. |
 | Find similar | Reorder by visual distance from the active frame |
 | ⌘E | Choose an export folder |
 
 **Offline by design.** No network client, accounts, API keys or analytics in the Mac app. The optional API review and other creative tools live in the web edition. Exports are new folders containing five-star XMP sidecars and a picks.json manifest with filenames, scores and ratings. Optional copies retain metadata including any location tags. Rating import depends on your editor and file format. The app does not modify source files or a Lightroom catalog.
+
+**Resume locally.** The app stores selected and focused file identifiers in `~/Library/Application Support/Framepick/Selections-v1/`. Identifiers use SHA-256 of path, size and modification time. The progress files contain no plain-text paths, filenames or previews. These identifiers are hashes, not encryption. Order may change, but adding, renaming, moving or modifying files can start a new set. Reimport the photos yourself to resume. Samples do not save progress.
 
 **What the score measures.** [Frames.swift](Frames.swift) uses a 192 × 192 luminance sample. Detail is a capped Laplacian response, weighted 70%. Brightness and clipping supply the remaining 30%. Texture, noise or a busy background can win over subject focus. Similarity uses mean absolute differences on a 12 × 12 luminance grid. No face recognition, image registration or automatic deletion.
 

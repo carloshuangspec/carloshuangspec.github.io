@@ -27,6 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let info = menu("Framepick")
         info.addItem(withTitle:tr("About Framepick","关于 Framepick"), action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent:"")
+        let keys = info.addItem(withTitle:tr("Use Space to preview, P to pick","空格预览，P 选片"),
+                                action:#selector(Workspace.toggleKeys(_:)), keyEquivalent:"")
+        keys.target = board
+        keys.state = board.quickLookKeys ? .on : .off
         info.addItem(.separator())
         info.addItem(withTitle:tr("Quit Framepick","退出 Framepick"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = menu(tr("File","文件"))
