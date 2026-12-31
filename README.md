@@ -1,13 +1,17 @@
 # Framepick
 
-[打开应用](https://carloshuangspec.github.io/#burst) · [下载单文件离线版](https://github.com/carloshuangspec/carloshuangspec.github.io/releases/download/v1.0.0/Framepick.html) · [使用说明](https://carloshuangspec.github.io/#intro) · [发布记录](https://github.com/carloshuangspec/carloshuangspec.github.io/releases)
+**[Framepick for Mac · 下载原生应用](https://carloshuangspec.github.io/mac/)** · [20 秒操作演示](https://carloshuangspec.github.io/Framepick-demo.mp4) · [打开网页版](https://carloshuangspec.github.io/#burst) · [发布记录](https://github.com/carloshuangspec/carloshuangspec.github.io/releases)
 
 一组连拍，留下最值得复核的几张。直接拖入照片，按文件名或画面检索，查看大图后导出五星 XMP、原图副本或 JSON 清单。初始三张照片是 AI 合成样片，实际评分与导入文件共用同一套本地规则。
 
-## 安装和离线运行
+## Mac 原生版
+
+macOS 13+，同时支持 Apple Silicon 与 Intel。打开 DMG 后将 Framepick 拖入「应用程序」。初次启动即可离线选片。支持文件夹拖放、方向键比较、回车看大图、空格标记和 ⌘E 导出。当前使用临时签名，未经 Apple 公证，系统可能拦截首次启动。[Swift 源码、打包与验证](macOS/)
+
+## 网页版安装和离线运行
 
 - 网页版第一次联网打开后，等到「离线就绪」。使用浏览器的安装选项或添加到主屏幕。断网后可重新打开。浏览器清理站点缓存后需联网重建。
-- 桌面离线版下载 `Framepick.html` 后用浏览器直接打开，首次使用也无需网络。更新时下载新版本。可用 Python 3.9+ 在仓库根目录运行 `python3 build_offline.py Framepick.html` 复现。构建器只读取明确列出的公开资源。
+- [单文件网页版](https://github.com/carloshuangspec/carloshuangspec.github.io/releases/download/v1.0.0/Framepick.html)可用浏览器直接打开，首次使用也无需网络。可用 Python 3.9+ 在仓库根目录运行 `python3 build_offline.py Framepick.html` 构建当前版本。构建器只读取明确列出的公开资源。
 - 开发环境运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 `http://127.0.0.1:8000/`。部署为 GitHub Pages 静态站点时需一并发布服务工作线程及清单。修改缓存资源时同步递增 `sw.js` 中的缓存版本。
 - 本工具不读取图库数据库。每批 1–100 张，每张上限 48 MB。JPEG、PNG、WebP 优先，HEIC、AVIF 取决于浏览器。导入的文件仅存在于当前页面会话，替换或刷新前先导出。原图副本保留原有元数据，一次最多 256 MB。避免覆盖同名 XMP。
 

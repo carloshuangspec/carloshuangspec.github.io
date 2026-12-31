@@ -19,6 +19,12 @@ nav button {white-space:nowrap;font-weight:500;line-height:2.7}
 nav button[aria-pressed=true] {color:var(--accent)}
 .rightbar,.bar,.outline,.action,.help,.filters button,.search {display:flex;align-items:center;justify-content:center;gap:10px}
 .rightbar {font-size:13px;gap:18px}
+.macDownload {white-space:nowrap;background:var(--accent);color:#141517;border-radius:8px;padding:9px 13px;font:650 13px/1.25 Inter,-apple-system,sans-serif}
+.macDownload:hover {color:black;background:#e1ff97}
+@media(max-width:500px) {
+  .rightbar #offline {display:none}
+  .macDownload {font-size:12px;padding:8px 10px}
+}
 .help {border-radius:100%;width:21px;height:21px;border:1px solid #777;color:var(--dim)}
 #offline {color:var(--dim);font-size:12px}
 #offline::before {content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#818488;margin:0 8px 1px 0}

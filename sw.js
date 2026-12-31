@@ -1,4 +1,4 @@
-const version = 'framepick-v1.0.0';
+const version = 'framepick-v1.1.0';
 const files = [
   'index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.png',
   'site.css', 'app.css', 'samples.js', 'site.js', 'studio.js', 'app.js', 'tools.js',

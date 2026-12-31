@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#141517">
+<title>Framepick for Mac · Offline photo culling</title>
+<meta name="description" content="Pick your favorite frames from a burst. Compare detail and exposure locally on your Mac and export 5-star XMP sidecars. Free and open source.">
+<meta property="og:image" content="https://carloshuangspec.github.io/mac/preview.jpg">
+<meta property="og:title" content="Framepick for Mac · Offline photo culling">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="mac.css">
+</head>
+<body>
+<header>
+<a class="logo" href="../#burst"><i></i>Framepick</a>
+<nav>
+<a href="../#burst" data-zh="网页版">Try in browser</a>
+<a href="https://github.com/carloshuangspec/carloshuangspec.github.io/tree/main/macOS">GitHub ↗</a>
+<button id="language" data-zh="English">中文</button>
+</nav>
+</header>
+<main>
+<section>
+<div class="overline">FRAMEPICK &nbsp; / &nbsp; MACOS</div>
+<h1 data-zh="一组连拍，">One burst.</h1>
+<p class="line" data-zh="你留哪张？">Which shot stays?</p>
+<p class="lead" data-zh="拖入照片，在 Mac 上对比细节与曝光。找出相似画面，留下喜欢的几张，导出五星 XMP。全程离线，无需账号。">Compare detail and exposure, find similar frames and export your picks as five-star XMP sidecars. All on your Mac, even offline.</p>
+<div class="buttons">
+<a class="download" href="https://github.com/carloshuangspec/carloshuangspec.github.io/releases/latest/download/Framepick-macOS.dmg" data-zh="下载 Mac 版 ↓">Download for Mac ↓</a>
+<a class="other" href="https://github.com/carloshuangspec/carloshuangspec.github.io/releases/latest" data-zh="ZIP 与校验值 ↗">ZIP &amp; checksums ↗</a>
+</div>
+<p class="spec" data-zh="免费开源 · macOS 13+ · Apple Silicon 与 Intel">Free &amp; open source · macOS 13+ · Apple Silicon &amp; Intel</p>
+<p class="small" data-zh="打开 DMG，将 Framepick 拖入「应用程序」。当前版本未经 Apple 公证，首次启动可能被系统拦截。">Open the DMG and drag Framepick into Applications. This build isn’t notarized by Apple. macOS may block it on first launch.</p>
+</section>
+<figure>
+<video width="1280" height="960" muted playsinline controls loop preload="metadata" poster="preview.jpg" src="../Framepick-demo.mp4" aria-label="Framepick for Mac demo"></video>
+<figcaption><span data-zh="实际界面 · AI 合成样片">App walkthrough · AI-generated photos</span><a href="../Framepick-demo.mp4" download data-zh="保存视频 ↓">Save video ↓</a></figcaption>
+</figure>
+</main>
+<footer>
+<div><strong data-zh="拖入一组照片">Drop a burst</strong><p data-zh="一次最多 100 张。先用内置样片试试，也可直接拖入文件夹。">Start with the sample shots or drop a folder of up to 100 photos.</p></div>
+<div><strong data-zh="自己做最后的决定">Make the call</strong><p data-zh="用方向键切换，回车看大图，空格标记或取消。">Use the arrow keys to compare, Return to inspect and Space to mark a keeper.</p></div>
+<div><strong data-zh="另存选片结果">Export to a new folder</strong><p data-zh="按 ⌘E 导出 XMP 与清单。按需复制原图，副本会保留元数据。">Press ⌘E for XMP files and a JSON list. Optional copies retain original metadata.</p></div>
+</footer>
+<script>
+const language = document.getElementById('language');
+const copy = [...document.querySelectorAll('[data-zh]')];
+const english = copy.map(el => el.textContent);
+function translate(zh) {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  copy.forEach((el,i) => el.textContent = zh ? el.dataset.zh : english[i]);
+}
+translate(navigator.language.startsWith('zh'));
+language.onclick = () => translate(document.documentElement.lang === 'en');
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelector('video').play().catch(() => {});
+}
+</script>
+</body>
+</html>
