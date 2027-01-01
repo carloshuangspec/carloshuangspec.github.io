@@ -1,20 +1,34 @@
-const rounds = sampleRounds;
 const byId = id => document.getElementById(id);
 const tabs = Array.from(document.querySelectorAll('[data-tab]'));
 let current = 0;
 function display(index) {
   current = index;
-  document.title = tabs[index].textContent + " · Framepick";
+  document.title = tabs[index].textContent + " · Carlos";
   tabs.forEach((tab, i) => {
     tab.setAttribute('aria-pressed', String(i === index));
     byId(tab.dataset.tab).hidden = i !== index;
   });
   byId('next').textContent = tabs[(index + 1) % tabs.length].textContent + '  →';
   window.scrollTo(0, 0);
-  document.dispatchEvent(new Event('portfoliochange'));
 }
-tabs.forEach((tab, index) => tab.onclick = () => { location.hash = tab.dataset.tab; display(index); });
+tabs.forEach(tab => tab.onclick = () => { location.hash = tab.dataset.tab; });
 byId('next').onclick = () => tabs[(current + 1) % tabs.length].click();
+
+async function copyText(text, region, status) {
+  const before = region.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (region.textContent === before) status.textContent = '已复制，可以粘贴到微信。';
+  } catch {
+    if (region.textContent !== before || !region.getClientRects().length) return;
+    const range = document.createRange();
+    range.selectNodeContents(region);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status.textContent = '已选中文字，请手动复制。';
+  }
+}
 
 function saveFile(filename, data, type) {
   const url = URL.createObjectURL(new Blob([data], { type }));
@@ -26,69 +40,6 @@ function saveFile(filename, data, type) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-const output = byId('exportSize');
-const source = byId('srcSize');
-const missing = byId('missing');
-const presets = document.querySelectorAll('[data-size]');
-function decision(out, src) {
-  if (out >= 1400) return ['保留当前导出', '短边已达到 1,400 像素的目标。'];
-  if (src === null) return ['先查找源图', '仅凭导出尺寸还不能判断是否丢失了细节。'];
-  if (src > out + 80) return ['复查高分辨率源图', '源图短边多出 ' + (src - out) + ' 像素。先确认画面一致，再从原文件重新导出。'];
-  if (out < 1000) return ['考虑重新生成', '导出图短边不足 1,000 像素，现有源图也没有足够的分辨率余量。'];
-  return ['保留原生尺寸', '现有源图没有足够的额外细节，无需为了达到门槛再次放大。'];
-}
-function compare() {
-  source.disabled = missing.checked;
-  const valid = output.validity.valid && (missing.checked || source.validity.valid);
-  const out = output.valueAsNumber;
-  const src = missing.checked ? null : source.valueAsNumber;
-  const result = valid ? decision(out, src) : ['检查输入', '短边必须是 1 到 99,999 之间的整数。'];
-  byId('verdict').textContent = result[0];
-  byId('reason').textContent = result[1];
-  presets.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.size === out + ',' + src)));
-  const scale = valid ? Math.max(1400, out, src||0) : 1;
-  byId('barOut').style.width = valid ? 100*out/scale+'%' : '0%';
-  byId('barSrc').style.width = valid ? 100*(src||0)/scale+'%' : '0%';
-  byId('outLabel').textContent = valid ? out+' px' : '—';
-  byId('srcLabel').textContent = valid && src ? src+' px' : '—';
-}
-presets.forEach(button => button.onclick = () => {
-  [output.value,source.value] = button.dataset.size.split(',');
-  missing.checked = false;
-  compare();
-});
-[output, source, missing].forEach(input => input.oninput = compare);
-compare();
-
-const routeName = {primary:'主路',backup:'备路'};
-const buttons = rounds.map((round,index) => {
-  const button = document.createElement('button');
-  const timeout = round.primary_rc_1 === '28';
-  button.innerHTML = '<span>第 ' + round.round + ' 轮</span><span class="' +
-    (timeout ? 'warn' : 'ok') + '">' + (timeout ? '超时' : '正常') +
-    '</span><b>' + routeName[round.download_route] + '</b>';
-  button.onclick = () => inspectRound(index);
-  byId('timeline').append(button);
-  return button;
-});
-function inspectRound(index) {
-  const r = rounds[index];
-  const n = Number(r.round);
-  const state = routeName[r.active];
-  buttons.forEach((button,i) => button.setAttribute('aria-pressed', String(i===index)));
-  byId('round').textContent = '第 ' + n + ' 轮 · 主路探测 HTTP ' + r.primary_http_1 + ' / ' + r.primary_http_2;
-  byId('path').textContent = '默认' + state + '，本次走' + routeName[r.download_route];
-  let reason = '两条路径均正常，使用默认主路。';
-  if (n===3 || n===4) reason = '主路连续 ' + (n-2) + ' 轮超时。新下载立即改走备路，默认设置暂时保留。';
-  if (n===5 || n===6) reason = '已达到连续三轮失败的阈值，默认路径切到备路。';
-  if (n===7 || n===8) reason = '主路恢复了 ' + (n-6) + ' 轮。继续观察，避免短暂恢复引起反复切换。';
-  if (n===9) reason = '主路连续三轮探测成功，重新设为默认路径。';
-  byId('explain').textContent = reason;
-  byId('transfer').textContent = 'HTTP ' + r.http + '  ·  下载完成';
-}
-inspectRound(2);
-
-
 // Interactive explanation. No provider calls or recipient information.
 const scenarios = document.querySelectorAll('[data-mode]');
 let mode = 'dual';
@@ -135,7 +86,6 @@ function renderDelivery(step) {
   b.textContent = '收件人 B · ' + (waiting ? empty : partial ? '失败' : '已受理');
   a.className = waiting ? '' : 'ok';
   b.className = waiting ? '' : partial ? 'warn' : 'ok';
-  document.querySelector('.weather').style.opacity = step < 3 || unknown ? '.42' : '1';
   byId('runResult').textContent = complete
     ? (unknown ? '本任务停止 · 0 次提交' : partial ? '部分成功 · 需核对' : '生成 1 次 · 受理 2 次')
     : '模拟中 · ' + step + ' / 4';
@@ -165,6 +115,7 @@ byId('play').onclick = () => {
 showScenario('dual');
 function followHash() {
   const index = tabs.findIndex(tab => tab.dataset.tab === location.hash.slice(1));
+  if (index < 0 && location.hash) history.replaceState(null, '', '#burst');
   display(Math.max(0,index));
 }
 window.addEventListener('hashchange',followHash);

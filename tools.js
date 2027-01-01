@@ -51,75 +51,50 @@ async function pack(files) {
 
 (() => {
   const el = byId;
-  function brief() {
-    const fields = {title:el('headline').value.trim(), body:el('message').value.trim(), note:el('signoff').value.trim()};
-    for (const [key,value] of Object.entries(fields)) el(key+'Preview').textContent = value;
-    el('downloadBrief').disabled = Object.values(fields).some(v => !v);
-    el('briefStatus').textContent = el('downloadBrief').disabled ? '请填完三个字段。' : '';
+  const inputs = {title: el('headline'), body: el('message'), note: el('signoff')};
+
+  function preview() {
+    const fields = {};
+    for (const [name, input] of Object.entries(inputs)) {
+      fields[name] = input.value.trim();
+      el(name + 'Preview').textContent = fields[name] || '…';
+    }
+    const incomplete = Object.values(fields).some(value => !value);
+    el('copyBrief').disabled = el('downloadBrief').disabled = incomplete;
+    el('briefStatus').textContent = incomplete ? '请填完标题、正文和落款。' : '';
     return fields;
   }
-  for (const field of ['headline','message','signoff']) el(field).oninput = brief;
-  brief();
+
+  for (const input of Object.values(inputs)) input.oninput = preview;
+  el('resetBrief').onclick = () => {
+    for (const input of Object.values(inputs)) input.value = input.defaultValue;
+    preview();
+    el('briefStatus').textContent = '已换回虚构示例。剪贴板和下载过的文件不会改变。';
+  };
+  el('editBrief').onclick = () => {
+    el('headline').focus();
+    el('headline').select();
+  };
+  el('copyBrief').onclick = () => {
+    const fields = preview();
+    if (el('copyBrief').disabled) return;
+    const text = [fields.title, fields.body, fields.note].join('\n\n');
+    return copyText(text, document.querySelector('.card-body'), el('briefStatus'));
+  };
   el('downloadBrief').onclick = () => {
-    saveFile('brief.json', JSON.stringify(brief(),null,2), 'application/json');
-    el('briefStatus').textContent = '已生成文件，未发送消息。';
+    const fields = preview();
+    if (el('downloadBrief').disabled) return;
+    saveFile('brief.json', JSON.stringify(fields, null, 2), 'application/json');
+    el('briefStatus').textContent = '已导出当前内容，未发送消息。';
   };
-
-  let hasSource = false;
-  for (const preset of document.querySelectorAll('[data-size]')) {
-    preset.addEventListener('click', () => {
-      hasSource = false;
-      el('sizeInfo').textContent = '示例尺寸';
-    });
-  }
-  for (const [id,dest] of [['exportInput','exportSize'],['sourceInput','srcSize']]) {
-    el(id).onchange = async () => {
-      const file = el(id).files[0];
-      if (!file) return;
-      el(id).value = '';
-      try {
-        const image = await createImageBitmap(file);
-        el(dest).value = Math.min(image.width,image.height);
-        if (dest === 'srcSize') {
-          hasSource = true;
-          el('missing').checked = false;
-        } else if (!hasSource) {
-          el('missing').checked = true;
-        }
-        el('sizeInfo').textContent = (dest === 'srcSize' ? '源图' : '导出图') + ' · ' + image.width + ' × ' + image.height;
-        image.close();
-        compare();
-      } catch { el('sizeInfo').textContent = '无法读取该格式，请手动输入尺寸。'; }
-    };
-  }
-
-  el('probe').onclick = async () => {
-    const out = el('probeResult');
-    let url;
-    try { url = safeEndpoint(el('probeURL').value); }
-    catch { out.textContent = '请输入不含参数和凭据的 HTTPS 检测地址。'; return; }
-    el('probe').disabled = true;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(),8000);
-    try {
-      out.textContent = '检测中…';
-      const start = performance.now();
-      const r = await fetch(url,{method:'HEAD',redirect:'error',credentials:'omit',cache:'no-store',signal:controller.signal});
-      out.textContent = url.hostname + ' · HTTP ' + r.status + ' · ' + Math.round(performance.now()-start) + ' ms';
-    } catch {
-      out.textContent = controller.signal.aborted ? '超过 8 秒。' : '无法确认响应。可能离线、发生重定向或服务未开放跨域访问。';
-    } finally {
-      clearTimeout(timeout);
-      el('probe').disabled = false;
-    }
-  };
+  preview();
 
   let installPrompt;
   let cached = false;
   function status() {
     el('offline').textContent = cached ? (navigator.onLine ? '离线就绪' : '离线使用中') : '离线包未就绪';
     el('offline').classList.toggle('ready',cached);
-    el('installInfo').textContent = el('offline').textContent + ' · Framepick 1.0';
+    el('installInfo').textContent = el('offline').textContent;
   }
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
@@ -137,8 +112,6 @@ async function pack(files) {
   async function prepare() {
     if (location.protocol === 'file:') {
       cached = true;
-      el('install').textContent = '离线版';
-      el('standalone').hidden = true;
       status();
       return;
     }

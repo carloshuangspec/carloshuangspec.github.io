@@ -1,8 +1,8 @@
-const version = 'framepick-v1.1.0';
+const version = 'framepick-v2-projects-2';
 const files = [
   'index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.png',
-  'site.css', 'app.css', 'samples.js', 'site.js', 'studio.js', 'app.js', 'tools.js',
-  'burst.webp', 'pilot-a.webp', 'pilot-b.webp', 'send_brief.py'
+  'site.css', 'app.css', 'samples.js', 'site.js', 'app.js', 'tools.js',
+  'burst.webp', 'send_brief.py'
 ];
 const urls = files.map(file => new URL(file, self.registration.scope).href);
 

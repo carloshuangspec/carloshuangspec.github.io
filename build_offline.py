@@ -18,19 +18,13 @@ def bundle():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     html = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]+>', "", html)
     for name in ["site.css", "app.css"]:
-        css = (ROOT / name).read_text(encoding="utf-8").replace('url("burst.webp")', 'none')
+        css = (ROOT / name).read_text(encoding="utf-8")
         html = html.replace(f'<link rel="stylesheet" href="{name}">', f"<style>{css}</style>")
     html = html.replace('href="send_brief.py" download',
                         'href="' + data_url("send_brief.py", "text/plain") + '" download="send_brief.py"')
     hashes = []
-    for name in ["samples.js", "site.js", "studio.js", "app.js", "tools.js"]:
+    for name in ["samples.js", "site.js", "app.js", "tools.js"]:
         code = (ROOT / name).read_text(encoding="utf-8")
-        if name == "studio.js":
-            images = {key: data_url("pilot-" + key + ".webp", "image/webp") for key in ("a", "b")}
-            code = "const sheetsByPilot = " + json.dumps(images) + ";\n" + code
-            code = code.replace("'pilot-' + pilot + '.webp'", "sheetsByPilot[pilot]")
-            code = code.replace("""'url("pilot-' + pilot + '.webp")'""", """'url("' + sheetsByPilot[pilot] + '")'""")
-            assert ".webp" not in code
         if name == "app.js":
             code = code.replace("'burst.webp'", json.dumps(data_url("burst.webp", "image/webp")))
         assert "</script" not in code.lower()

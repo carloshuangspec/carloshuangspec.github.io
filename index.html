@@ -5,7 +5,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#141517">
-<meta name="description" content="Framepick 在本机分析连拍的细节与曝光，按画面或文件名找照片，离线导出 Lightroom 星标。">
+<meta name="description" content="用三张合成样片试试 Framepick，或编辑一条微信每日简报。两份演示都能在本机运行。">
 <title>Framepick · 连拍选片</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -13,125 +13,43 @@
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="app.css">
 <header>
-<a class="wordmark" href="#burst"><i></i>Framepick</a>
-<nav aria-label="工具切换">
-<button data-tab="burst">连拍选片</button><button data-tab="studio">影像工坊</button><button data-tab="source">原图检查</button><button data-tab="delivery">微信简报</button><button data-tab="routes">网络检测</button>
-<button data-tab="intro" hidden>使用说明</button>
+<a class="wordmark" href="#burst"><i></i>Carlos</a>
+<nav aria-label="切换项目">
+<button data-tab="burst">Framepick 选片</button>
+<button data-tab="delivery">微信每日推送</button>
 </nav>
-<div class="rightbar"><span id="offline">正在准备离线文件</span><a class="macDownload" href="https://carloshuangspec.github.io/mac/">下载 Mac 版 ↓</a><a href="#intro" aria-label="使用说明" class="help">?</a></div>
+<div class="rightbar"><button id="install" aria-label="查看离线使用说明"><span id="offline">离线使用</span></button>
+<a href="https://github.com/carloshuangspec" target="_blank" rel="noreferrer">GitHub ↗</a></div>
 </header>
 <main>
-<section id="delivery" hidden>
-<h1>微信简报</h1>
-<p class="lede">离线编写一条模板消息，实时预览字段。导出后用自己的公众号或测试号发送。</p>
-<div class="delivery-layout">
-<div class="lab">
-<h2>编辑简报</h2>
-<label>标题 · title<input id="headline" maxlength="40" value="早安，今天有风。"></label>
-<label>正文 · body<textarea id="message" rows="3" maxlength="180">今天下午有阵雨，出门记得带伞。</textarea></label>
-<label>落款 · note<input id="signoff" maxlength="40" value="每日简报"></label>
-<div class="bar"><button class="action" id="downloadBrief">导出消息 JSON</button><a class="outline" href="send_brief.py" download>下载发送脚本</a></div>
-<p id="briefStatus" role="status"></p>
-</div>
-<div class="preview-area">
-<div class="spread"><span class="code">DAILY BRIEF</span><span class="note">字段预览 · 尚未发送</span></div>
-<article class="weather">
-<div class="landscape" aria-hidden="true"><i class="sun"></i><i class="ridge far"></i><i class="ridge near"></i></div>
-<div class="weather-copy"><b id="titlePreview"></b></div>
-<div class="card-body"><p id="bodyPreview"></p><small id="notePreview"></small></div></article></div></div>
-<details><summary>如何用自己的微信测试号发送？</summary>
-<p>在测试号创建包含 {{title.DATA}}、{{body.DATA}}、{{note.DATA}} 的模板。将脚本与 JSON 放在同一目录，运行 <code>python3 send_brief.py brief.json</code> 本地检查。配置好环境变量后显式加 <code>--send</code> 才会联网。模板审核和显示以微信为准。</p>
-<a href="https://github.com/carloshuangspec/carloshuangspec.github.io#wechat" target="_blank" rel="noreferrer">配置说明 ↗</a></details>
-<details><summary>演练双端投递与异常处理</summary><div class="lab">
-
-<div id="scenarios" class="presets" aria-label="模拟场景">
-<button data-mode="dual">双触发竞速</button>
-<button data-mode="partial">第二端失败</button>
-<button data-mode="uncertain">资格无法确认</button>
-</div>
-<ol class="events" id="events"></ol>
-<div class="spread run-actions">
-<button class="primary" id="play">重播流程 ↻</button>
-<span id="runResult" aria-live="polite"></span>
-</div>
-</div>
-<div class="receipts"><span id="aStatus"></span><span id="bStatus"></span></div></details>
-<details><summary>为什么第二端失败后不整批重发？</summary>
-<p>两个入口都尝试创建同一个按业务日期命名的 Git 标签。先创建成功的任务继续，其余任务遇到冲突时还要读回标签，确认当天已有任务。查询超时或结果不符就停止。</p>
-<p>领取成功后，工作流生成一份内容，再依次调用两次微信接口。第一端受理后，重跑整批会增加重复发送的风险。遇到部分失败，保留已知结果交给人复核。接口受理不能证明收件人已阅读，日期标签也不能保证每端一定收到。</p>
-</details>
-</section>
-
-<section id="studio" hidden>
-<div class="eyebrow">ATELIER &nbsp; / &nbsp; GPT → ComfyUI → Muse · 本地模拟</div>
-<h1>影像工坊</h1>
-<p class="lede">选一张图，调表情，试运镜。把配方交给下一位创作者，他就能从同一帧接着改。</p>
-<div class="studio-grid">
-  <div class="monitor">
-    <div class="screen">
-      <canvas id="portrait" width="624" height="624" role="img" aria-label="虚构飞行员的镜头预览"></canvas>
-      <span id="take"></span>
-      <span id="filmTime"></span>
-    </div>
-    <div class="scrubber">
-      <button id="preview" aria-label="播放预览">▶</button>
-      <input id="playhead" aria-label="视频时间（秒）" type="range" min="0" max="4" value="0" step="0.01">
-      <button id="original" aria-pressed="false">看原图</button>
-    </div>
-  </div>
-  <div class="desk">
-    <div class="spread">
-      <h2>GPT 批量生图</h2>
-      <div class="toggle"><button data-pilot="a">角色 A</button><button data-pilot="b">角色 B</button></div>
-    </div>
-    <div id="looks" aria-label="选取光线方案"></div>
-    <div class="batch-note spread"><small>AI 样片 · 每组 4 张</small><button id="prompts">下载本组提示词 ↓</button></div>
-    <div class="spread"><h2>ComfyUI 调脸</h2><button id="neutral">重置</button></div>
-    <div class="dials">
-      <label>眼睛大小<input type="range" id="eyes" min="-100" max="100" value="0"><output for="eyes"></output></label>
-      <label>下颌宽度<input type="range" id="jaw" min="-100" max="100" value="0"><output for="jaw"></output></label>
-      <label>嘴角弧度<input type="range" id="smile" min="-100" max="100" value="0"><output for="smile"></output></label>
-    </div>
-    <div class="spread"><h2>Muse 运镜预演</h2><small>4 秒 · 无声</small></div>
-    <div class="toggle moves">
-      <button data-move="push">缓推</button><button data-move="pull">拉远</button><button data-move="slide">横移</button>
-    </div>
-    <div class="actions">
-      <button id="loadRecipe">导入配方</button><input type="file" id="recipeFile" accept=".json,application/json" hidden>
-      <button id="saveRecipe">导出配方</button><button class="primary" id="renderClip">导出短片 ↓</button>
-    </div>
-    <p class="note" role="status" id="studioStatus"></p>
-  </div>
-</div>
-<p class="note">样片已预生成。调脸和运镜在浏览器完成，不调用模型服务。配方适用于本演示。</p>
-<details><summary>如何复现一条镜头？</summary>
-<p>切换角色，选一张图，拖动滑杆调整表情，再选择镜头运动。点「导出配方」，在另一台设备打开这个页面并导入 JSON，即可恢复同一组设置。配方只包含版本、角色、光线、三项调脸参数和运镜方式。</p>
-<p>我想验证小团队交接时，接手人能否只凭一份文件还原镜头。可以记录从收到配方到重现首帧的用时，以及还要问几次参数。</p>
-<a href="https://github.com/carloshuangspec/carloshuangspec.github.io#studio" target="_blank" rel="noopener noreferrer">查看配方格式和贡献示例 ↗</a>
-</details>
-</section>
-
 <section id="burst" hidden>
 <div class="spread heading">
-<div><h1>连拍选片</h1><p class="note" id="summary">拖入同一组照片，在本机对比细节与曝光。</p></div>
+<div><h1>这组连拍，你会留哪张？</h1>
+<p class="note" id="summary">正在载入三张合成样片…</p></div>
 <div class="bar">
-<button class="outline" id="model"><span aria-hidden="true">✦</span> 模型复核</button>
-<button class="action" id="importPhotos"><b aria-hidden="true">＋</b> 导入照片</button>
+<a href="https://carloshuangspec.github.io/mac/" class="outline">下载 Mac 版 ↓</a>
+<button class="action" id="importPhotos">选自己的照片</button>
 <input type="file" id="files" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple hidden>
 </div></div>
 <div class="spread toolbar">
 <div class="bar filters"><button data-filter="all" aria-pressed="true">全部 <span></span></button><button data-filter="selected">已选 <span></span></button><button data-filter="review">待复核 <span></span></button></div>
-<div class="bar finder"><label class="search"><i></i><input type="search" placeholder="搜索文件名、横图、偏暗…" id="query" aria-label="在本地搜索"></label>
+<div class="bar finder" id="finder" hidden><label class="search"><i></i><input type="search" placeholder="搜索文件名、横图、偏暗…" id="query" autocomplete="off" aria-label="在本地搜索"></label>
 <select id="sort" aria-label="排序方式"><option value="order">导入顺序</option><option value="best">评分优先</option><option value="similar">相似优先</option></select></div>
 </div>
 <p id="progress" role="status" hidden></p>
 <div id="frames" aria-label="连拍照片"></div>
 <div id="empty" hidden>没有匹配的照片。<button id="clearFilter">显示全部</button></div>
 <div class="spread dock">
-<div class="bar"><div id="counter">0</div><div><b id="choice"></b><p class="note" id="why"></p></div></div>
-<div class="bar"><button id="reset">恢复推荐</button><button class="outline" id="similar">找相似</button><button class="action" id="export">导出所选 <span aria-hidden="true">↓</span></button></div>
+<div class="bar"><div id="counter">0</div><div><b id="choice" role="status"></b><p class="note" id="why"></p></div></div>
+<div class="bar"><button id="undo" hidden>撤销</button><button id="reset">恢复推荐</button><button class="outline" id="similar" hidden>找相似</button><button class="action" id="export">导出所选 <span aria-hidden="true">↓</span></button></div>
 </div>
-<div class="spread bottomline"><span id="storage"></span><button id="purge" hidden>清空本组</button><a href="#intro">了解评分规则 ↗</a></div>
+
+<div class="spread bottomline"><span id="storage"></span><button id="purge" hidden>清空本组，回到样片</button></div>
+<details><summary>推荐怎么来的？</summary>
+<p>细节占 70%，曝光占 30%。分数最高的先勾上，偏暗、偏亮或细节较少的照片留给你复核。背景的纹理也会影响评分，点开大图看看主体有没有对上焦。</p>
+<p>用左右方向键切换大图，空格选中或取消，Esc 返回。导入自己的照片后，还可以按文件名搜索或找相似照片。</p>
+<button class="outline" id="model">用自己的模型复核指标</button>
+</details>
 </section>
 <dialog id="viewer">
 <div class="spread"><b id="photoName"></b><button data-close>关闭 ×</button></div>
@@ -139,12 +57,20 @@
 <div class="spread"><button id="prevPhoto">← 上一张</button><button class="action" id="togglePhoto"></button><button id="nextPhoto">下一张 →</button></div>
 <p class="note" id="metrics"></p>
 </dialog>
-<dialog id="savePanel">
-<div class="spread"><h2>导出所选</h2><button data-close>关闭 ×</button></div>
-<p id="saveNote"></p><button class="action" id="xmp">下载五星 XMP</button>
-<button class="outline" id="report">下载选片清单 · JSON</button>
+<dialog id="savePanel" aria-labelledby="exportTitle">
+<div class="spread"><h2 id="exportTitle">导出所选</h2><button data-close>关闭 ×</button></div>
+<p id="saveNote"></p>
+<p id="pickText"></p>
+<button class="action" id="copyPicks">复制选片结果</button>
+<p id="copyStatus" role="status"></p>
+<button class="outline" id="report">保存匿名清单 · JSON</button>
+<p>复制和保存都按导入顺序编号，不含照片、文件名或拍摄信息。JSON 另含星标。</p>
+<details id="privateExport"><summary>在本机继续修图 · 保留文件名</summary>
+<p>以下文件含原文件名。原图还可能包含定位等元数据。多张会合成 ZIP，请避免覆盖已有的调色文件。</p>
+<button class="outline" id="xmp">下载五星 XMP</button>
+<button class="outline" id="fullReport">下载完整清单 · JSON</button>
 <button class="outline" id="originals">下载原图副本</button>
-<p>多张将打包为 ZIP。原图保留原始元数据，清单含文件名。请在本机保管，避免覆盖已有的同名 XMP。</p>
+</details>
 </dialog>
 <dialog id="api">
 <div class="spread"><h2>模型复核</h2><button data-close>关闭 ×</button></div>
@@ -159,58 +85,56 @@
 <dialog id="installer"><div class="spread"><h2>安装 Framepick</h2><button data-close>关闭 ×</button></div>
 <p id="installInfo"></p>
 <p>Chrome / Edge 可用地址栏的安装按钮。iPhone 请在 Safari 点分享 → 添加到主屏幕。Mac Safari 可选文件 → 添加到程序坞。</p>
-<p>首次联网打开，等到顶部显示「离线就绪」。离线可选片、搜索、制作镜头与编辑简报。重新打开需重新导入照片。</p>
-<a class="outline" id="standalone" target="_blank" rel="noreferrer" href="https://github.com/carloshuangspec/carloshuangspec.github.io/releases/download/v1.0.0/Framepick.html">下载单文件离线版 ↗</a>
+<p>首次联网打开，等到顶部显示「离线就绪」。离线可选片、搜索与编辑简报。重新打开需重新导入照片。</p>
 <button class="action" id="nativeInstall" hidden>安装到此设备</button></dialog>
-<section id="source" hidden>
-<div class="eyebrow">ATELIER &nbsp; / &nbsp; GPT + ComfyUI</div>
-<h1>原图检查</h1>
-<p class="lede">先比较源图和导出图的短边，判断重导能否找回细节，减少无效渲染。</p>
-<div class="bar toolrow"><label class="outline">读取导出图<input hidden type="file" id="exportInput" accept="image/*"></label><label class="outline">读取源图<input hidden type="file" id="sourceInput" accept="image/*"></label><span id="sizeInfo" role="status">只读取图像尺寸</span></div>
-<div class="split">
-<div class="box"><h2>比较三种情况</h2>
-<div class="presets"><button data-size="1086,1086">原生尺寸</button><button data-size="1086,1600">导出时缩小</button><button data-size="900,900">源图太小</button></div>
-<div class="fields"><label>导出短边 · px<input type="number" id="exportSize" min="1" max="99999" step="1" required value="1086"></label>
-<label>源图短边 · px<input type="number" id="srcSize" min="1" max="99999" step="1" required value="1086"></label></div>
-<label class="check"><input type="checkbox" id="missing"> 还没找到源图</label>
-<p class="note">可修改任意尺寸，观察判断变化。仅对照同一帧。</p></div>
-<div class="box" aria-live="polite"><div class="eyebrow">处理建议</div>
-<h2 id="verdict"></h2><p id="reason"></p>
-<div class="bars">
-<div class="spread"><span>导出</span><span id="outLabel"></span></div><div class="track"><i id="barOut"></i></div>
-<div class="spread"><span>源图</span><span id="srcLabel"></span></div><div class="track"><i id="barSrc"></i></div>
-</div></div></div>
-<details><summary>为什么用 1,400 和 80 像素？</summary><p>1,400 是这批图的目标短边。导出未达标时，先查找来源。源图短边差值超过 80 像素时才值得复查原文件。如果没有这部分余量，短边低于 1,000 的帧进入重出候选，其余保留。阈值衡量可找回的分辨率，不能判断一张照片好不好看。</p><p>可以导入图片，或手动输入短边尺寸。</p></details>
-</section>
-<section id="routes" hidden>
-<h1>网络检测</h1>
-<p class="lede">从当前浏览器测量 HTTPS 服务的响应时间。目标需允许跨域读取。</p>
-<div class="bar toolrow"><input id="probeURL" type="url" placeholder="https://…/health" aria-label="检测地址"><button class="action" id="probe">发送一次 HEAD 请求</button></div>
-<p id="probeResult" role="status"></p>
-<h2>备用线路切换演练</h2>
-<p class="lede">主路一超时就切走这次请求。连续三次超时才改默认线路，避免短暂抖动导致频繁切换。</p>
-<p class="note">点任一轮查看记录。每格依次显示轮次、主路探测、实际下载路径。</p>
-<div id="timeline" class="timeline"></div>
-<div class="split"><div class="box" aria-live="polite"><div class="eyebrow" id="round"></div><h2 id="path"></h2><p id="explain"></p><p class="code" id="transfer"></p></div>
-<div class="box"><div class="eyebrow">完整下载</div><div class="big">10 / 10</div><p>主路 4 次，备路 6 次。<br>主路连续恢复三轮后切回。</p></div></div>
-<p class="hint note">隔离演练回放 · 仅统计新请求。</p>
-</section>
-<section id="intro" class="about" hidden>
-<h1>Framepick 使用说明</h1>
-<div class="bar"><a class="action" href="https://carloshuangspec.github.io/mac/">Mac 版与演示 ↗</a><button class="outline" id="install">安装网页版</button></div>
-<h2>给一组连拍选出保留帧</h2>
-<p>在<a href="#burst">选片台</a>导入同一场景的 1–100 张照片，每批替换上一批。支持 JPEG、PNG、WebP，其他格式取决于浏览器解码能力。点击画面查看大图，方向键切换，空格选中或取消；在卡片上可直接勾选多张。</p>
-<p>本地规则按缩略图边缘变化、亮度与接近纯黑或纯白的比例打分。细节占 70%，曝光占 30%。分数低于 50、曝光异常、细节很弱或细节不足本组峰值的 85%会标为待复核。噪点和复杂背景也可能得高分，请自行确认表情和对焦。</p>
-<p>可搜索文件名、横图、竖图、偏暗、偏亮或待复核。点某张照片下的「找相似」按亮度布局和平均颜色重新排序。画面距离只用于比较，不识别人脸或身份。</p>
-<h2>离线与隐私</h2>
-<p>点击顶部安装应用查看方法。离线缓存仅包含公开代码和 AI 合成样片。导入照片在当前页面内处理，清空或刷新即释放。导出文件由你保管。手动触发模型复核或网络检测时才向指定地址发请求。模型建议不会自动更改选择。</p>
-<p><a href="https://github.com/carloshuangspec/carloshuangspec.github.io" rel="noreferrer" target="_blank">源码、接口说明与本地部署 ↗</a></p>
+<section id="delivery" hidden>
+<h1>微信每日推送</h1>
+<p class="lede">从一条虚构的早安消息开始。改好以后，复制到微信就能用。</p>
+<div class="delivery-layout">
+<div class="lab">
+<div class="spread"><h2>写一条简报</h2><button id="resetBrief">换回示例 ↺</button></div>
+<label>标题<input id="headline" autocomplete="off" spellcheck="false" maxlength="40" value="早安，雨要停了。"></label>
+<label>正文<textarea id="message" autocomplete="off" spellcheck="false" rows="3" maxlength="180">午后会放晴。下班要是还早，就绕去河边走走吧。</textarea></label>
+<label>落款<input id="signoff" autocomplete="off" spellcheck="false" maxlength="40" value="每日天气"></label>
+</div>
+<div class="preview-area">
+<div class="spread"><span class="code">DAILY BRIEF</span><span class="note">内容预览 · 不会发送</span></div>
+<article class="weather">
+<div class="landscape" aria-hidden="true"><i class="sun"></i><i class="ridge far"></i><i class="ridge near"></i></div>
+<div class="card-body"><b id="titlePreview"></b><p id="bodyPreview"></p><small id="notePreview"></small></div>
+</article>
+<div class="bar"><button class="outline" id="editBrief">改写这条</button><button class="action" id="copyBrief">复制卡片文字</button></div>
+<p id="briefStatus" role="status"></p>
+</div>
+</div>
+<details><summary>怎么把这条简报发到微信？</summary>
+<p>只发一次的话，复制卡片文字，自己粘贴到微信就行。复制和导出的都是当前内容，给别人演示前可以先点「换回示例」。</p>
+<p>已有公众号或测试号？创建包含 {{title.DATA}}、{{body.DATA}}、{{note.DATA}} 的模板，把下面两个文件放在同一目录，运行 <code>python3 send_brief.py brief.json</code> 检查格式。配置好账号后加 <code>--send</code> 才联网发送给一位收件人。</p>
+<div class="bar"><button class="outline" id="downloadBrief">导出当前简报 · JSON</button><a class="outline" href="send_brief.py" download>下载 Python 脚本</a>
+<a href="https://github.com/carloshuangspec/carloshuangspec.github.io#wechat" target="_blank" rel="noreferrer">配置说明 ↗</a></div></details>
+<details><summary>两个定时任务同时启动，会发两遍吗？</summary><div class="lab"><p>模拟两个任务给两位收件人发同一份简报。下方回执均为演示数据。</p>
+
+<div id="scenarios" class="presets" aria-label="模拟场景">
+<button data-mode="dual">同时启动</button>
+<button data-mode="partial">第二次发送失败</button>
+<button data-mode="uncertain">无法确认谁来发</button>
+</div>
+<ol class="events" id="events"></ol>
+<div class="spread run-actions">
+<button class="primary" id="play">重播流程 ↻</button>
+<span id="runResult" aria-live="polite"></span>
+</div>
+</div>
+<div class="receipts"><span id="aStatus"></span><span id="bStatus"></span></div></details>
+<details><summary>为什么第二次发送失败后不整批重发？</summary>
+<p>两个入口都尝试创建同一个按业务日期命名的 Git 标签。先创建成功的任务继续，其余任务遇到冲突时还要读回标签，确认当天已有任务。查询超时或结果不符就停止。</p>
+<p>领取成功后，工作流生成一份内容，再依次调用两次微信接口。第一端受理后，重跑整批会增加重复发送的风险。遇到部分失败，保留已知结果交给人复核。接口受理不能证明收件人已阅读，日期标签也不能保证每端一定收到。</p>
+</details>
 </section>
 </main>
-<footer><span>Framepick · 本机处理</span><a href="https://github.com/carloshuangspec/carloshuangspec.github.io" target="_blank" rel="noopener noreferrer">开源代码 ↗</a><button id="next"></button></footer>
+<footer><span>Designed by Carlos</span><a href="https://github.com/carloshuangspec/carloshuangspec.github.io" target="_blank" rel="noreferrer">查看源码 ↗</a><button id="next"></button></footer>
 <script src="samples.js"></script>
 <script src="site.js"></script>
-<script src="studio.js"></script>
 <script src="app.js"></script>
 <script src="tools.js"></script>
 </html>

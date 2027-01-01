@@ -5,6 +5,7 @@
   let photos = [];
   let shown = [];
   let picks = new Set();
+  const pickHistory = [];
   let filter = 'all';
   let target;
   let viewing;
@@ -135,6 +136,7 @@
       filter = 'all';
       el('query').value = '';
       el('sort').value = 'order';
+      pickHistory.length = 0;
       picks = new Set([best()]);
       const skipped = files.length - next.length;
       message(skipped ? '已跳过 ' + skipped + ' 个无法解码或超过 48 MB 的文件。' : '');
@@ -175,7 +177,17 @@
     render();
   }
 
+  function rememberPicks() {
+    pickHistory.push(new Set(picks));
+    if (pickHistory.length > 30) pickHistory.shift();
+  }
+
+  function label(photo) {
+    return '第 ' + (photo.index + 1) + ' 张';
+  }
+
   function toggle(photo) {
+    rememberPicks();
     if (picks.has(photo)) picks.delete(photo);
     else picks.add(photo);
     render();
@@ -191,10 +203,10 @@
       showPhoto();
       el('viewer').showModal();
     });
-    open.setAttribute('aria-label', '放大 ' + photo.name);
+    open.setAttribute('aria-label', '放大' + label(photo));
     const img = new Image();
     img.src = photo.url;
-    img.alt = photo.name;
+    img.alt = label(photo);
     img.loading = 'lazy';
     open.append(img);
     const stamp = document.createElement('span');
@@ -213,12 +225,11 @@
     });
     check.id = 'pick' + photo.index;
     check.setAttribute('aria-pressed', String(picked));
-    check.setAttribute('aria-label', '选中 ' + photo.name);
+    check.setAttribute('aria-label', '选中' + label(photo));
     const info = document.createElement('div');
     info.className = 'photoInfo';
     const name = document.createElement('strong');
-    name.textContent = photo.name;
-    name.title = photo.name;
+    name.textContent = label(photo);
     const score = document.createElement('b');
     score.textContent = photo.score + ' 分';
     const description = document.createElement('span');
@@ -226,7 +237,18 @@
     if (target) {
       description.textContent = photo === target ? '相似搜索参考图' : '画面距离 ' + distance(target, photo).toFixed(1);
     }
-    info.append(name, score, description, button('找相似', 'match', () => similar(photo)));
+    const keep = button('只留这张', 'keep', () => {
+      rememberPicks();
+      picks = new Set([photo]);
+      render();
+      el('pick' + photo.index)?.focus({preventScroll:true});
+    });
+    keep.disabled = picked && picks.size === 1;
+    keep.textContent = keep.disabled ? '✓ 已选' : '只留这张';
+    keep.setAttribute('aria-label', keep.textContent + ' · ' + label(photo));
+    info.append(name, score, description);
+    if (!sample) info.append(button('找相似', 'match', () => similar(photo)));
+    if (sample || photos.length === shown.length) info.append(keep);
     item.append(open, check, info);
     return item;
   }
@@ -252,14 +274,16 @@
       tab.querySelector('span').textContent = counts[tab.dataset.filter];
     }
     el('empty').hidden = shown.length > 0;
-    el('summary').textContent = sample ? 'AI 合成样片 · 拖入一组照片，在本机寻找最佳一帧。' :
+    el('finder').hidden = el('similar').hidden = sample;
+    el('undo').hidden = pickHistory.length === 0;
+    el('summary').textContent = sample ? '三张合成样片。点照片放大，点「只留这张」换一张，勾右上角可多选。' :
       '本组 ' + photos.length + ' 张 · 当前显示 ' + shown.length + ' 张 · 导入新照片将替换本组。';
-    el('storage').textContent = sample ? '仅本机处理 · 点击照片查看大图' : '原图只读 · 刷新前请导出选择';
+    el('storage').textContent = sample ? '先按清晰度和曝光推荐一张。选哪张都不会删除照片。' : '照片留在本机，按编号显示。替换或刷新前请导出。';
     el('purge').hidden = sample;
     el('choice').textContent = '已选 ' + picks.size + ' 张';
-    el('counter').textContent = '✓';
-    el('why').textContent = target ? '与 ' + target.name + ' 越接近，距离越小' :
-      '本组最高分 ' + winner.score + ' · ' + winner.name + (winner.review ? ' · 请复核' : '');
+    el('counter').textContent = picks.size ? '✓' : '–';
+    el('why').textContent = target ? '与 ' + label(target) + ' 越接近，距离越小' :
+      (picks.size ? '推荐' + label(winner) + ' · ' + winner.score + ' 分' + (winner.review ? ' · 请复核' : '') : '勾选照片后就能导出');
     el('export').disabled = loading || !picks.size;
     el('model').disabled = loading || !shown.length;
     el('similar').disabled = !picks.size;
@@ -269,7 +293,7 @@
     const img = el('large');
     if (img.src) URL.revokeObjectURL(img.src);
     img.src = URL.createObjectURL(viewing.file);
-    el('photoName').textContent = viewing.name;
+    el('photoName').textContent = label(viewing);
     el('togglePhoto').textContent = picks.has(viewing) ? '✓ 已选 · 取消' : '选中这张';
     el('metrics').textContent = [viewing.width + ' × ' + viewing.height, '细节 ' + viewing.sharpness,
       '亮度 ' + viewing.brightness + '/255', '黑白剪切 ' + viewing.clipping + '%'].join('    ·    ');
@@ -283,6 +307,7 @@
   el('viewer').onclose = () => {
     URL.revokeObjectURL(el('large').src);
     el('large').removeAttribute('src');
+    el('photoName').textContent = el('metrics').textContent = '';
     viewing = null;
     playlist = [];
   };
@@ -290,6 +315,7 @@
   el('prevPhoto').onclick = () => step(-1);
   el('nextPhoto').onclick = () => step(1);
   el('viewer').onkeydown = e => {
+    if (e.repeat && e.code === 'Space') return e.preventDefault();
     if (e.key === 'ArrowRight') step(1);
     if (e.key === 'ArrowLeft') step(-1);
     if (e.code === 'Space') {
@@ -306,8 +332,14 @@
   el('query').oninput = render;
   el('similar').onclick = () => similar([...picks].at(-1));
   el('clearFilter').onclick = () => { filter = 'all'; el('query').value = ''; render(); };
+  el('undo').onclick = () => {
+    if (!pickHistory.length) return;
+    picks = pickHistory.pop();
+    render();
+  };
   el('reset').onclick = () => {
     if (!photos.length) return;
+    if (picks.size !== 1 || !picks.has(best())) rememberPicks();
     picks = new Set([best()]);
     target = null;
     el('sort').value = 'order';
@@ -319,6 +351,8 @@
     shown = [];
     target = null;
     picks.clear();
+    pickHistory.length = 0;
+    el('undo').hidden = true;
     frames.replaceChildren();
     el('choice').textContent = el('why').textContent = el('summary').textContent = '';
     shortlist = [];
@@ -348,10 +382,22 @@
     return photos.filter(p => picks.has(p));
   }
   el('export').onclick = () => {
-    el('saveNote').textContent = '将导出 ' + picks.size + ' 张。' + (sample ? '样片 XMP 含示例调色。' : 'XMP 只设置五星标记。');
+    const indices = selection().map(photo => photo.index + 1);
+    el('saveNote').textContent = '以下编号按最初导入的顺序排列。';
+    el('pickText').textContent = '保留第 ' + indices.join('、') + ' 张，共 ' + indices.length + ' 张（按导入顺序）。';
+    el('copyStatus').textContent = '';
+    el('privateExport').open = false;
     el('savePanel').showModal();
   };
+  el('copyPicks').onclick = () => copyText(el('pickText').textContent, el('pickText'), el('copyStatus'));
+  el('savePanel').onclose = () => {
+    el('pickText').textContent = el('copyStatus').textContent = '';
+  };
   el('report').onclick = () => {
+    const list = selection().map(photo => ({index:photo.index + 1, rating:5}));
+    saveFile('framepick-picks.json', JSON.stringify(list, null, 2), 'application/json');
+  };
+  el('fullReport').onclick = () => {
     const data = selection().map(({index, name, width, height, score, sharpness, brightness, clipping}) =>
       ({index:index + 1, name, width, height, score, sharpness, brightness, clipping, rating:5}));
     saveFile('framepick.json', JSON.stringify(data,null,2), 'application/json');

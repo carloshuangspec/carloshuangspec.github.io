@@ -1,17 +1,26 @@
-# Framepick
+# Carlos · 选片和微信简报
 
-**[Framepick for Mac · 下载原生应用](https://carloshuangspec.github.io/mac/)** · [20 秒操作演示](https://carloshuangspec.github.io/Framepick-demo.mp4) · [打开网页版](https://carloshuangspec.github.io/#burst) · [发布记录](https://github.com/carloshuangspec/carloshuangspec.github.io/releases)
+[**试试 Framepick**](https://carloshuangspec.github.io/#burst) · [**写一条微信简报**](https://carloshuangspec.github.io/#delivery)
 
-一组连拍，留下最值得复核的几张。直接拖入照片，按文件名或画面检索，查看大图后导出五星 XMP、原图副本或 JSON 清单。初始三张照片是 AI 合成样片，实际评分与导入文件共用同一套本地规则。
+## Framepick
+
+拍完一组连拍，我常常要来回放大，看眼睛有没有对上焦。Framepick 先挑一张作对照，最后留哪张由我自己选。
+
+打开网页就有三张合成样片。点照片放大，用左右键切换，按空格勾选。点「只留这张」可一次换掉此前的选择，选错可以撤销。网页版不会删除原图。
+
+- **分享选片结果**　点「导出所选」就能复制一行选片编号，或保存只有序号和星标的匿名 JSON。编号按原始顺序计算，排序、筛选都不会改变它。
+- **继续修图**　展开「在本机继续修图」可另存完整 JSON、五星 XMP 或原图副本。它们保留文件名，原图副本也保留拍摄信息。页面按编号显示照片，搜索框仍支持原文件名。分享屏幕前请清空搜索框，或切回样片。
+
+[Mac 下载](https://carloshuangspec.github.io/mac/) · [20 秒演示](https://carloshuangspec.github.io/Framepick-demo.mp4) · [发布记录](https://github.com/carloshuangspec/carloshuangspec.github.io/releases)
 
 ## Mac 原生版
 
-macOS 13+，支持 Apple Silicon 和 Intel。先复核疑似糊片，用 X / U 判断，按 1 / 2 / 3 分类到自定义相簿。支持 Apple 照片、RAW + JPEG 配对、按拍摄时间自动分组和 Lightroom Classic 交接。已使用临时签名，未经 Apple 公证。[安装教程](macOS/INSTALL.zh-CN.md) · [Swift 源码与构建](macOS/)
+macOS 13+，支持 Apple Silicon 和 Intel。先复核疑似糊片，用 X / U 判断，按 1 / 2 / 3 分类到自定义相簿。支持 RAW + JPEG 配对、按拍摄时间自动分组和 XMP 导出。写入 Apple 照片相簿和 Lightroom Classic 评级插件处于公测阶段，写入图库的照片可能随 iCloud 同步。已使用临时签名，未经 Apple 公证。[安装教程](macOS/INSTALL.zh-CN.md) · [Swift 源码与构建](macOS/)
 
 ## 网页版安装和离线运行
 
 - 网页版第一次联网打开后，等到「离线就绪」。使用浏览器的安装选项或添加到主屏幕。断网后可重新打开。浏览器清理站点缓存后需联网重建。
-- [单文件网页版](https://github.com/carloshuangspec/carloshuangspec.github.io/releases/download/v1.0.0/Framepick.html)可用浏览器直接打开，首次使用也无需网络。可用 Python 3.9+ 在仓库根目录运行 `python3 build_offline.py Framepick.html` 构建当前版本。构建器只读取明确列出的公开资源。
+- 可用 Python 3.9+ 在仓库根目录运行 `python3 build_offline.py Framepick.html` 构建当前版本。构建器只读取明确列出的公开资源。
 - 开发环境运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 `http://127.0.0.1:8000/`。部署为 GitHub Pages 静态站点时需一并发布服务工作线程及清单。修改缓存资源时同步递增 `sw.js` 中的缓存版本。
 - 本工具不读取图库数据库。每批 1–100 张，每张上限 48 MB。JPEG、PNG、WebP 优先，HEIC、AVIF 取决于浏览器。导入的文件仅存在于当前页面会话，替换或刷新前先导出。原图副本保留原有元数据，一次最多 256 MB。避免覆盖同名 XMP。
 
@@ -23,7 +32,7 @@ macOS 13+，支持 Apple Silicon 和 Intel。先复核疑似糊片，用 X / U �
 
 ## 可选模型接口
 
-点「模型复核」，输入完整 Chat Completions 地址、模型 ID 与该服务签发的临时 API Key。兼容指请求格式相同，各服务的密钥不互通。只在本次请求使用，关闭弹窗即清空。建议按需使用低权限、低额度的临时密钥，长期服务密钥保存在自己的后端。不要在公共仓库保存密钥。
+在「推荐怎么来的？」里点「用自己的模型复核指标」，输入完整 Chat Completions 地址、模型 ID 与该服务签发的临时 API Key。兼容指请求格式相同，各服务的密钥不互通。只在本次请求使用，关闭弹窗即清空。建议按需使用低权限、低额度的临时密钥，长期服务密钥保存在自己的后端。不要在公共仓库保存密钥。
 
 - 仅主动点击发送时，以 JSON POST 到指定 HTTPS 地址，例如 `https://your-host.example/v1/chat/completions`。本机可用 `http://127.0.0.1:端口/v1/chat/completions`，本机免鉴权服务可以留空密钥。浏览器需允许访问，服务需支持 CORS 和 Authorization。若托管页受限，优先使用本机 HTTP 版本。已安装且可在断网下提供上述接口的本机模型也能接入。
 - 请求只含模型 ID、固定提示和筛选结果中至多 12 张照片的编号、细节、亮度、剪切比例。服务端可见正常请求的网络信息。密钥用 Bearer 请求头传递。拒绝 URL 内凭据、重定向和查询参数，不写网页持久存储，不缓存接口回复。
@@ -31,7 +40,9 @@ macOS 13+，支持 Apple Silicon 和 Intel。先复核疑似糊片，用 X / U �
 
 ## WeChat
 
-[微信简报](https://carloshuangspec.github.io/#delivery) 可离线编辑三个文本字段，导出 `brief.json`。网页只负责预览和导出，双端异常演练使用模拟数据。真实提交使用独立的 [send_brief.py](send_brief.py)，只支持有相应权限的公众号或测试号模板。每次仅发送给一个已授权接收的 OpenID。
+[微信简报](https://carloshuangspec.github.io/#delivery) 可以从一条虚构天气提醒开始。改完标题、正文和落款，点「复制卡片文字」就能粘贴到微信。换回示例会重置页面里的三个字段，之前复制或下载的内容仍会保留。
+
+网页不会发送微信消息。双端投递演练只模拟两次触发和异常处理。展开「怎么把这条简报发到微信？」可导出当前文本 `brief.json`。真实提交使用独立的 [send_brief.py](send_brief.py)，只支持有相应权限的公众号或测试号模板。每次仅发送给一个已授权接收的 OpenID。
 
 1. 创建模板并核对字段 `{{title.DATA}}`、`{{body.DATA}}`、`{{note.DATA}}`。按账号要求配置 IP 白名单。
 2. 将脚本和简报放在同一目录，执行 `python3 send_brief.py brief.json`。默认仅检查格式，不读取凭据、不联网。
@@ -39,32 +50,8 @@ macOS 13+，支持 Apple Silicon 和 Intel。先复核疑似糊片，用 X / U �
 4. 本机默认在 `~/.framepick/briefs` 独占创建同账号、模板、收件人、内容的状态记录。有记录即停止，拒绝或超时保留记录供人工核查，不自动重试。多台设备间不共享此状态。脚本不提供后台定时服务。
 5. `python3 -B -m unittest test_brief` 运行离线测试。测试替换了微信网络调用，不会发送消息。
 
-## 其他工具
+## 反馈
 
-[原图检查](https://carloshuangspec.github.io/#source) 可读取文件短边或手动比较尺寸。[网络检测](https://carloshuangspec.github.io/#routes) 仅在点击后向输入的 HTTPS 地址发一次 HEAD，依赖 CORS。下方故障切换演练使用示例记录。
+选片遇到问题，请用三张合成样片说明点了哪张、预期留下哪张和实际结果。简报问题请换回示例后复现。请勿附上私人照片、真实消息或账号配置。
 
-## Studio
-
-短片团队换人改稿时，接手人需要知道用的是哪张参考图、改过哪些细节、镜头怎么走。ATELIER 用一份小型 JSON 传递这些选择。要验证的假设是，接手人只靠配方就能重现镜头。可比较用截图交接和用配方交接时的还原用时与追问次数。
-
-原工作流涉及 GPT 批量生图、ComfyUI 人像调整和 Muse 视频实验。这里开源的是独立的浏览器演示。两张四宫格均为 OpenAI 图像工具生成的虚构成年人。可下载的提示词按单张图整理，便于在自己的工具中试用，生成结果会有差异。
-
-1. 在 [影像工坊](https://carloshuangspec.github.io/#studio) 选择角色与光线，调整眼睛、下颌和嘴角，切换原图对照。
-2. 选择缓推、拉远或横移。支持录制的浏览器能导出 4 秒无声短片。
-3. 导出配方，在另一台设备打开同一页面并导入，或保存以下示例为 `shot.json` 试用。
-
-```json
-{"version":1,"pilot":"b","look":2,"eyes":30,"jaw":-20,"smile":40,"move":"slide"}
-```
-
-v1 仅接受上述七个字段，文件上限 4 KB。角色为 `a/b`，光线序号 0–3，三项调脸值均为 −100 至 100 的整数，运镜为 `push/pull/slide`。配方引用内置样片，只用于本演示。播放、录制和配方校验均在本机运行。
-
-## 复用与贡献
-
-仓库不需要安装依赖。在根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开 `http://127.0.0.1:8000/#studio`。
-
-- [studio.js](studio.js) 的 `shapePortrait` 按样片标注做局部像素重采样，`draw` 根据时间绘制镜头，`validRecipe` 校验配方。
-- 一个适合上手的贡献是改进手机上的调脸对照。请用内置样片附上复现步骤、浏览器和预期结果，确认上面的 v1 示例仍能恢复 B03、三项调节值与横移。
-- [site.js](site.js) 和 [samples.js](samples.js) 包含推送防重模拟、虚构连拍与 Lightroom XMP、分辨率检查和隔离故障演练。
-
-[MIT](LICENSE) 覆盖本仓库原创代码。演示素材、第三方产品和模型另计。本项目没有打包外部模型、私有网关或真实业务数据。
+[MIT](LICENSE) 覆盖本仓库原创代码。
